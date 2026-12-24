@@ -6,24 +6,26 @@ Last updated: 24 December 2026.
 
 | Area | Status | Notes |
 | --- | --- | --- |
-| Accounts, sessions, export, deletion | Done | No email verification or password reset |
+| Accounts, sessions, export, deletion | Done | No email verification. A lost password is reset on the command line |
 | Profile, skills, projects, experience | Done | |
 | Resume reading (PDF, DOCX) | Done | Text files only. A scanned page without text is refused with an explanation |
 | GitHub import | Partial | Public repository details. Code is not analysed |
-| Greenhouse, Lever, Ashby, SmartRecruiters, Remotive | Done | Checked every week against the real boards by the *Live sources* workflow |
+| Greenhouse, Lever, Ashby, SmartRecruiters, Remotive | Done | On 24 December 2026 all 19 feeds answered: 3,044 listings read, 564 technical jobs stored. The *Live sources* workflow repeats this every week |
 | Adzuna | Needs a key | Tested with a recorded answer |
-| Extraction, duplicates, expiry, freshness labels | Done | Rules, measured on a small labelled set |
+| Extraction, duplicates, expiry, freshness labels | Done | Rules, measured on a small labelled set. Stored listings are read again when the rules improve |
 | Matching, readiness, eligibility, comparison | Done | Thresholds are not calibrated on hiring outcomes |
 | Company Insights | Partial | 38 companies, 18 with a job feed, 4 with officially published hiring steps. The others show common industry steps, labelled as such |
 | Skill gaps and preparation effort | Done | Hours are assumptions |
-| Learning plan, lessons, checks | Partial | 42 topics have lessons, 33 have checks. 91 skills are recognised in listings |
-| Weekly planner | Done | No calendar export |
+| Learning plan, lessons, checks | Partial | 42 topics have lessons, 41 have checks. 91 skills are recognised in listings |
+| Weekly planner | Done | Export to any calendar as an `.ics` file. No live connection to a calendar |
 | Text interviews: technical, project, behavioural | Done | Rubric review |
-| Coding interviews | Partial | 6 problems, Python only |
-| Voice interviews | Not started | Needs a speech service |
+| Coding interviews | Partial | 14 problems, Python only |
+| Voice in interviews | Partial | Questions read aloud and answers dictated with the browser's own speech functions. Dictation needs a browser with speech recognition, such as Chrome, Edge or Safari. Tested with a simulated recogniser, not with real voices |
 | Resume Lab | Done | Gives suggestions and never edits the file |
 | Applications, saved jobs, alerts | Done | Alerts appear in the app, not by mail |
-| Progress and dashboard | Done | |
+| Progress and dashboard | Done | Includes a map of your skills |
+| Search over pages, topics, companies and jobs | Done | |
+| Animations | Done | Can be switched off, and follow the device setting for less motion |
 | Administration | Done | |
 | Language model help | Needs a key | Tested with a simulated endpoint only |
 | Docker stack, backup, restore | Done | Built and tried in CI |
@@ -31,9 +33,9 @@ Last updated: 24 December 2026.
 
 ## Next steps, in order
 
-1. Email: verification, password reset and alerts.
+1. Email: verification, password reset by link and alerts.
 2. An Adzuna key, then a look at coverage for freshers in India.
-3. More coding problems, and checks for the nine topics that have none.
+3. More coding problems, and practice in a second language.
 4. A larger labelled set for skill extraction, taken from listings that were read wrongly.
 5. A shared rate limiter, before running more than one API process.
-6. Voice practice.
+6. Trying dictation with real voices and accents.

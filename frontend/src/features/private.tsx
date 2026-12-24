@@ -15,7 +15,18 @@ export function Private({ children, needsProfile = true }: { children: ReactNode
   if (me === undefined) return <Loading />;
   if (!me)
     return (
-      <EmptyState icon={LockKeyhole} title="Sign in to see this page" action={<><LinkButton href={`/signup?next=${encodeURIComponent(path)}`}>Create a free account</LinkButton><LinkButton look="outline" href={`/login?next=${encodeURIComponent(path)}`}>Sign in</LinkButton></>}>
+      <EmptyState
+        icon={LockKeyhole}
+        title="Sign in to see this page"
+        action={
+          <>
+            <LinkButton href={`/signup?next=${encodeURIComponent(path)}`}>Create a free account</LinkButton>
+            <LinkButton look="outline" href={`/login?next=${encodeURIComponent(path)}`}>
+              Sign in
+            </LinkButton>
+          </>
+        }
+      >
         This page is built around your skills and progress. Jobs and companies are open to everyone.
       </EmptyState>
     );

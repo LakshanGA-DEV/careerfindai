@@ -1,0 +1,233 @@
+"""More questions for the knowledge checks, in the format of quizzes.py. They are added to the same topics."""
+
+MORE: dict[str, list[tuple[int, str, str, tuple[str, str, str], str]]] = {
+    "python": [
+        (1, "What does `len({'a': 1, 'b': 2})` return?", "2", ("4", "1", "An error"), "The length of a dictionary is its number of keys."),
+        (2, "What is the difference between `is` and `==`?", "`is` compares identity, `==` compares value", ("They are the same", "`is` compares value, `==` compares type", "`is` works only with numbers"), "Two equal lists can be different objects. Use `is` for None."),
+        (3, "What does a generator function do when it reaches `yield`?", "It hands out a value and pauses with its state kept", ("It returns all values as a list", "It ends and forgets its state", "It runs to the end first and then returns every value in one list"), "Work continues after the yield when the next value is requested, so large data need not fit in memory."),
+    ],
+    "java": [
+        (1, "Which keyword stops a class from being extended?", "final", ("static", "private", "const"), "A final class cannot have subclasses."),
+        (2, "What is the difference between a checked and an unchecked exception?", "Checked ones must be caught or declared", ("Unchecked ones must be caught", "Checked ones cannot be caught", "Checked ones are found at run time and unchecked ones by the compiler"), "The compiler enforces checked exceptions. RuntimeException and its subclasses are unchecked."),
+        (3, "What does the garbage collector free?", "Objects that can no longer be reached", ("Objects set to final", "Every object at the end of a method", "Open files and sockets"), "Reachability decides. Close files with try-with-resources."),
+    ],
+    "javascript": [
+        (1, "What does `[1, 2, 3].map(x => x * 2)` return?", "A new array, [2, 4, 6]", ("The same array, changed", "12", "undefined"), "map never changes the original array."),
+        (2, "What is the difference between `let` and `var`?", "`let` is limited to its block", ("`let` cannot be changed", "`var` is limited to its block", "There is no difference"), "var is limited to the function, which often surprises in loops."),
+        (3, "What does `Object.freeze` protect?", "The object's own properties, but not nested objects", ("Everything inside, at any depth", "Only its methods", "The object and everything nested inside it, at any depth"), "Freezing is shallow."),
+    ],
+    "typescript": [
+        (1, "What does a `?` after a property name mean, as in `phone?: string`?", "The property may be missing", ("The property is private", "The value is a question", "The property is checked twice"), "Its type is then string or undefined, so check it before use."),
+        (2, "What does the type `'open' | 'closed'` allow?", "Exactly one of the two strings", ("Any string", "Both strings joined", "Any text that contains one of the two words"), "A union of literals models a fixed set of values."),
+        (3, "What does `never` help you check in a switch?", "That every case is handled", ("That the value is a number", "That the function is fast", "That no error is thrown"), "Assigning the remaining value to never fails to compile when a case is missing."),
+    ],
+    "dsa": [
+        (1, "Which structure gives back the item that was added last?", "Stack", ("Queue", "Heap", "Hash table"), "A stack is last in, first out."),
+        (2, "Which traversal of a binary search tree visits the values in sorted order?", "In-order", ("Pre-order", "Post-order", "Level order"), "It visits the left side, then the node, then the right side."),
+        (3, "What is the cost of building a heap from n items at once?", "O(n)", ("O(n log n)", "O(log n)", "O(n squared)"), "Sifting down from the middle costs less for the many small subtrees, which adds up to linear time."),
+    ],
+    "oop": [
+        (1, "What is the difference between a class and an object?", "An object is one instance made from a class", ("They are two words for the same thing", "A class is one instance made from an object", "An object can hold only data and no behaviour"), "The class describes what every object of that kind has and does."),
+        (2, "What does polymorphism allow?", "Using different types through one interface", ("Having many constructors only", "Storing objects in files", "Changing the type of an object while it runs"), "The caller does not need to know which class it got."),
+        (3, "Which change breaks the Liskov substitution principle?", "A subclass that throws for a method its parent supports", ("A subclass that adds a method", "A class with one method", "A subclass that adds a new method its parent does not have"), "Code that works with the parent must also work with the child."),
+    ],
+    "sql": [
+        (1, "Which clause filters rows before grouping?", "WHERE", ("HAVING", "ORDER BY", "LIMIT"), "HAVING filters the groups afterwards."),
+        (2, "What does `COUNT(email)` count?", "Rows where email is not NULL", ("All rows", "Different emails", "Rows where email appears only once"), "COUNT(*) counts all rows."),
+        (3, "What does `ROW_NUMBER() OVER (PARTITION BY city ORDER BY sales DESC)` give?", "A position inside each city, best sales first", ("One row per city", "The total per city", "One row per city that contains its highest sales number"), "A window function keeps every row. Filter on the number to get the top few per group."),
+    ],
+    "git": [
+        (1, "What does `git status` show?", "Changed, staged and untracked files", ("The list of commits", "The remote's branches", "All commits that are not pushed yet, by author"), "It is the safe first command when unsure."),
+        (2, "You want to keep unfinished changes aside while you switch branches. Which command fits?", "git stash", ("git fetch", "git tag", "git clean"), "git stash pop brings them back. git clean would delete untracked files."),
+        (3, "What does `git bisect` do?", "Finds the commit that introduced a problem by halving the range", ("Splits a commit in two", "Compares two files", "Splits one large commit into two halves that can be reviewed separately"), "Mark commits as good or bad and Git picks the next one to test."),
+    ],
+    "linux": [
+        (1, "Which command shows the last lines of a log as they arrive?", "tail -f", ("cat -n", "head", "ls -l"), "The -f option follows the file."),
+        (2, "What is the difference between `>` and `>>`?", "`>` replaces the file, and `>>` adds to its end", ("`>` adds to the end, and `>>` replaces the file", "`>` writes to a file, and `>>` writes to two files", "`>` is for text, and `>>` is for binary data"), "Mixing them up can erase a log."),
+        (3, "What does a high load average with idle CPUs often point to?", "Processes waiting for disk", ("Too much free memory", "A wrong clock", "Programs that finished their work"), "Linux counts processes in uninterruptible wait in the load."),
+    ],
+    "networking": [
+        (1, "Which port does HTTPS use by default?", "443", ("80", "22", "8080"), "HTTP uses 80 and SSH uses 22."),
+        (2, "What does TCP add compared with UDP?", "Ordered, reliable delivery", ("Encryption", "Name lookup", "Encrypted delivery with a password"), "Encryption comes from TLS, on top of TCP."),
+        (3, "What is the main job of a load balancer health check?", "To stop sending traffic to servers that fail", ("To encrypt traffic", "To store sessions", "To send every visitor to the server that is nearest"), "Unhealthy servers are taken out until they recover."),
+    ],
+    "html-css": [
+        (1, "Which element is right for something that runs an action on the page?", "button", ("div", "span", "a without a link"), "A button works with the keyboard and with screen readers by default."),
+        (2, "Which layout tool fits rows and columns at the same time?", "CSS Grid", ("Flexbox", "float", "position: absolute"), "Flexbox lays out one direction at a time."),
+        (3, "Why use `rem` for font sizes?", "Text follows the size a person chose in the browser", ("It loads faster", "It never changes", "Text keeps exactly the same size on every device and browser"), "Pixels ignore that setting."),
+    ],
+    "react": [
+        (1, "What is the difference between props and state?", "Props come from the parent, and state belongs to the component", ("State comes from the parent, and props belong to the component", "Props can hold only text, and state can hold any kind of value", "They are the same, but state is saved when the page is closed"), "A component must not change its props."),
+        (2, "What happens when you change a state object directly?", "React may not notice and the page stays the same", ("React renders twice", "The browser throws an error", "React sees the change at once and updates only that part"), "Create a new object and pass it to the setter."),
+        (3, "What does `useMemo` promise?", "To reuse a calculated value while its inputs stay the same", ("To run once per page visit", "To keep a value after closing the tab", "To keep a calculated value after the page has been closed"), "It is an optimisation. The code must also work without it."),
+    ],
+    "nodejs": [
+        (1, "What does `package-lock.json` record?", "The exact version of every installed package", ("Your secret keys", "The Node version only", "The packages that may not be updated any more"), "Everyone then installs the same versions."),
+        (2, "Which call blocks every other request while it runs?", "fs.readFileSync", ("fs.promises.readFile", "fetch", "setTimeout"), "Synchronous calls hold the only main thread."),
+        (3, "What does backpressure mean for a stream?", "The reader slows the writer down when it cannot keep up", ("The writer deletes old data when the disk is full", "The stream sends every chunk twice to be safe", "The process restarts when memory runs out"), "pipeline() handles it for you, so memory stays small."),
+    ],
+    "rest-api": [
+        (1, "Which status code fits a successful creation?", "201", ("404", "301", "500"), "201 Created usually comes with the new resource or its address."),
+        (2, "Which method should replace a whole resource?", "PUT", ("POST", "PATCH", "GET"), "PATCH changes only a part."),
+        (3, "Why page with a cursor instead of an offset on data that changes often?", "New rows do not shift the pages", ("Cursors need no order", "Offsets are not allowed in REST", "Cursors return everything"), "Large offsets also get slow, because the skipped rows are still read."),
+    ],
+    "fastapi": [
+        (1, "Which status code does FastAPI send when the request body is not valid?", "422", ("404", "500", "301"), "The answer lists each field that failed."),
+        (2, "What does `Depends` do?", "Provides something a route needs, such as a database session", ("Installs a package", "Orders the routes", "Makes one route wait until another route has finished its work"), "Dependencies can be shared, nested and replaced in tests."),
+        (3, "How do you replace the database session in a test?", "Override the dependency", ("Change the import order", "Delete the route and add it again", "Start the app in production mode"), "app.dependency_overrides swaps it without changing the code."),
+    ],
+    "auth": [
+        (1, "What is the difference between authentication and authorisation?", "Who you are, and what you may do", ("What you may do, and who you are", "They are two names for one step", "One is for people and one is for servers"), "First prove identity, then check permission."),
+        (2, "What does HttpOnly on a cookie prevent?", "Scripts on the page reading it", ("Sending it over HTTP", "Other sites sending requests", "It expiring"), "Secure limits it to HTTPS, and SameSite limits cross-site sending."),
+        (3, "What does the state value in an OAuth sign-in protect against?", "Someone else's sign-in being attached to your session", ("The access token being read while it is on the network", "The provider being offline while you are signing in", "The user choosing a password that is far too short"), "The value must match the one stored before the redirect."),
+    ],
+    "db-optimisation": [
+        (1, "What does the N+1 problem describe?", "One query for a list and one more for each row", ("A table with one column too many", "An index that is used only once", "A query that returns one more row than it should"), "Load the related rows together with a join or a second query for all ids."),
+        (2, "There is an index on (country, city). Which filter can use it best?", "country = 'IN' AND city = 'Pune'", ("city = 'Pune'", "city LIKE '%une'", "city = 'Pune' OR country LIKE '%IN'"), "The leading column has to be part of the filter."),
+        (3, "What does a large gap between estimated and actual rows in a plan suggest?", "The statistics are out of date", ("The disk is full", "The index is unique", "The table has too many columns"), "Update the statistics, because the planner chose with wrong numbers."),
+    ],
+    "docker": [
+        (1, "What does `docker run -p 8080:80` do?", "Sends port 8080 of your machine to port 80 inside", ("Sends port 80 of your machine to port 8080 inside", "Limits the container to 80 megabytes of memory", "Starts the container 80 times on port 8080"), "The host port comes first."),
+        (2, "Data written inside a container is gone after it is removed. What keeps it?", "A volume", ("A larger image", "EXPOSE", "A new tag"), "Volumes live outside the container's own file system."),
+        (3, "What does a multi-stage build give you?", "A final image without the build tools", ("A build that runs on several machines", "An image that updates itself every night", "One container for each stage of the app"), "Only the files you copy from an earlier stage end up in the image."),
+    ],
+    "kubernetes": [
+        (1, "What does a Service provide?", "A stable address for a set of pods", ("Storage for a pod", "A user account", "A copy of the application for each user"), "Pods come and go, and the Service keeps one name for them."),
+        (2, "What does a Deployment do when you change the image?", "Replaces the pods step by step", ("Stops all pods and starts them the next day", "Changes the image inside the running pods", "Creates a second cluster with the new image"), "With enough replicas and good probes nobody notices."),
+        (3, "What is the difference between a request and a limit for memory?", "A request reserves it, and a limit caps it", ("A request caps it, and a limit reserves it", "A request is for reads, and a limit is for writes", "A request is set by the node, and a limit by the user"), "The scheduler places pods by their requests."),
+    ],
+    "cicd": [
+        (1, "What is a pipeline stage that must pass before a release often called?", "A quality gate", ("A merge conflict", "A feature flag", "A release note"), "Tests, checks or an approval can be a gate."),
+        (2, "What does a feature flag allow?", "Turning a feature on without a new deployment", ("Deploying the code without running any of the tests", "Marking the lines of code that need a review", "Naming the version that customers see on the page"), "Code can ship switched off and be released later."),
+        (3, "Why should the artifact that was tested be the one that is deployed?", "A new build could contain something untested", ("A second build would cost too much storage", "Deploy tools cannot start a build by themselves", "The tests change the artifact when they pass"), "Build once, then promote the same artifact through the stages."),
+    ],
+    "testing": [
+        (1, "What are the three parts of a clear test?", "Prepare, act, check", ("Open, save, close", "Plan, build, release", "Read, write, delete"), "They are also called arrange, act, assert."),
+        (2, "When is a mock a good choice?", "For something slow or outside your control, such as a payment service", ("For the function being tested", "For every class", "For the function under test, so that the result is always the expected one"), "Too many mocks test the mocks instead of the code."),
+        (3, "A test fails about once in twenty runs. What should you do?", "Find the cause, such as timing or shared state", ("Run it again until it passes", "Delete it", "Raise its time limit until it fails less than before"), "A flaky test teaches people to ignore real failures."),
+    ],
+    "cloud": [
+        (1, "What does pay as you go mean?", "You pay for what you use", ("One price for ever", "The first year is free", "You buy the servers"), "It also means that forgotten resources keep costing money."),
+        (2, "What is the difference between a region and a zone?", "A region contains several separate zones", ("They are the same", "A zone contains regions", "A zone contains several separate regions"), "Spreading over zones survives the loss of one data centre."),
+        (3, "In the shared responsibility model, who protects your data access rules?", "You", ("The cloud provider", "Nobody", "The internet provider"), "The provider secures the cloud, and you secure what you put into it."),
+    ],
+    "caching": [
+        (1, "Which data is a good candidate for a cache?", "Read often and changed rarely", ("Read rarely and changed often", "Private keys and passwords", "Data that must never be old"), "The benefit comes from repeated reads."),
+        (2, "What does a time to live control?", "How long a value may be served before it is refreshed", ("How large a value may be", "Who may read it", "How many visitors may read a value before it is deleted"), "Choose it by how much staleness is acceptable."),
+        (3, "What does write-through mean?", "Each write goes to the cache and the database together", ("Each write goes only to the cache and is saved at night", "Each write clears the whole cache before it is saved", "Each write waits until somebody reads the value"), "Reads stay fresh, and writes take a little longer."),
+    ],
+    "message-queues": [
+        (1, "What happens to a burst of work when a queue sits in between?", "It waits in the queue and is handled at a steady pace", ("It is dropped, because a queue holds one message at a time", "It goes straight to the consumer, which has to be faster", "It is sent back to the sender until the load is lower"), "The queue smooths out peaks."),
+        (2, "What does an acknowledgement tell the queue?", "The message was handled and can be removed", ("The message was read and must be sent again", "The queue is full and must stop sending", "The sender is allowed to send the next one"), "Without it the message is delivered again after a while."),
+        (3, "One partition of a topic is far busier than the others. What is the usual cause?", "Too many messages share the same key", ("Too many consumers read the topic", "The messages are compressed", "The retention time is too long"), "Choose a key that spreads the load, or split the hot one."),
+    ],
+    "system-design": [
+        (1, "What does a content delivery network do?", "Serves files from a place near the visitor", ("Stores the main database in many countries", "Checks the grammar of the content", "Connects the offices of a company"), "Images and scripts then load faster and your servers do less."),
+        (2, "What makes a web server easy to copy?", "Keeping no session data in its own memory", ("Using a large machine", "Writing logs to a file", "Giving each server a fixed list of its own users"), "Any copy can then answer any request."),
+        (3, "What does adding read replicas not solve?", "Too many writes", ("Too many reads", "Slow reports", "Reads far from the user"), "Every write still goes to the primary. Sharding splits writes."),
+    ],
+    "security": [
+        (1, "What does least privilege mean?", "Giving only the access that is needed", ("Giving everyone the same access", "Using short passwords", "Giving full access for a short time only"), "A stolen account can then do less harm."),
+        (2, "What prevents cross-site scripting best?", "Escaping output for the place where it is shown", ("Longer passwords", "A larger server", "Checking the length of every value a user enters"), "Frameworks such as React escape text by default. A content policy is a second layer."),
+        (3, "Why should an error page not show the stack trace?", "It tells an attacker about versions and structure", ("It makes the page load more slowly", "It cannot be read on a phone", "It keeps search engines from finding the start page"), "Log the detail and show a reference number instead."),
+    ],
+    "statistics": [
+        (1, "What does a correlation of 0.9 between two values show?", "They rise and fall together", ("One of them causes the other", "90 percent of the data is correct", "They have the same average"), "A third factor can move both, so it is not proof of a cause."),
+        (2, "What does a 95 percent confidence interval describe?", "A method that covers the true value in about 95 percent of samples", ("A 95 percent chance that the hypothesis is true", "95 percent of the data", "A range that contains 95 percent of all values that were measured"), "The probability belongs to the method, not to one interval."),
+        (3, "Two groups each show the same trend, but the combined data shows the opposite. What is it called?", "Simpson's paradox", ("The law of large numbers", "The central limit theorem", "Regression to the mean"), "A hidden variable, such as group size, reverses the picture."),
+    ],
+    "pandas": [
+        (1, "What does `df.head()` show?", "The first five rows", ("The column names only", "The last row", "The file size"), "Look at the data before working with it."),
+        (2, "Which call selects rows by condition?", "df[df['age'] > 30]", ("df.age > 30", "df.drop(30)", "df.select('age' > 30)"), "The comparison makes a series of true and false, which then filters the rows."),
+        (3, "Why is `df['a'] * df['b']` faster than a loop over the rows?", "The work runs in compiled code on whole columns", ("Pandas skips rows that contain missing values", "The loop has to sort the rows at every step", "The result is only calculated when it is printed"), "This is called vectorisation."),
+    ],
+    "machine-learning": [
+        (1, "What is the test set for?", "A final check on data the model has never seen", ("Training the model", "Choosing the settings", "Choosing the best settings for the model by trial"), "Settings are chosen on validation data."),
+        (2, "What does k-fold cross-validation give you?", "A steadier estimate, because every row is used for validation once", ("A larger training set, because rows are copied k times", "A faster model, because it is split into k parts", "A final test score, because no test set is needed any more"), "You still keep a test set for the end."),
+        (3, "What does increasing the number of trees in a random forest mostly do?", "Reduces variance until it levels off", ("Always overfits", "Increases bias a lot", "Makes every single tree deeper and slower"), "In boosting, more trees can overfit."),
+    ],
+    "deep-learning": [
+        (1, "What does the learning rate control?", "The size of each update", ("The number of layers", "The batch size", "The amount of data"), "Too large jumps around, and too small is slow."),
+        (2, "Why use mini-batches instead of the whole dataset for each update?", "Updates come more often and fit in memory", ("Each example is then seen only once", "The gradient is then exact at every step", "The learning rate is then no longer needed"), "The noise in the updates can even help."),
+        (3, "Training loss is NaN after a few steps. What do you check first?", "The learning rate and invalid input values", ("The number of classes", "The colour of the plot", "The number of layers and the size of the test set"), "Exploding gradients and bad data are the usual causes."),
+    ],
+    "llm": [
+        (1, "What is a token?", "A piece of text the model reads and writes", ("A password", "A whole document", "A key that identifies the user of a model"), "Cost and context size are counted in tokens."),
+        (2, "What does a lower temperature change?", "Answers vary less", ("Answers become true", "The model gets faster", "The context grows"), "It does not stop made-up facts."),
+        (3, "What does a context window limit?", "How much text the model can consider at once", ("How many people can use the model", "How long an answer takes to appear", "How many questions a person can ask in one day"), "Text beyond it has to be shortened, summarised or retrieved."),
+    ],
+    "rag": [
+        (1, "What problem does retrieval solve?", "The model gets current facts it was not trained on", ("The model gets smaller", "Training gets faster", "The model learns the documents by heart for good"), "The answer can then also name its source."),
+        (2, "Chunks are very large. What often happens?", "The relevant sentence is buried in noise", ("Search gets impossible", "The model forgets its weights", "The search finds each sentence twice or more"), "Chunks that are too small lose their context instead."),
+        (3, "What does a re-ranker add?", "A slower, more careful ordering of the first results", ("A new vector database", "More documents", "A second language model that writes the final answer"), "Fast search finds candidates, and the re-ranker reads each one with the question."),
+    ],
+    "mlops": [
+        (1, "Why version the training data?", "To be able to repeat and explain a result", ("To make it smaller", "To hide it", "To be able to delete the oldest rows first"), "Code alone does not reproduce a model."),
+        (2, "What is data drift?", "Inputs in use change compared with training", ("The model file gets larger", "The server moves", "Rows move from one table to another table"), "Watch the input distributions, because labels often arrive late."),
+        (3, "Why compare a new model with a simple baseline?", "To see whether its complexity pays off", ("To make the training data larger", "To avoid the need for monitoring", "To make the new model look much better"), "A rule or a linear model is often hard to beat and easier to run."),
+    ],
+    "aws": [
+        (1, "Which service stores files as objects?", "S3", ("EC2", "RDS", "Route 53"), "EC2 runs servers, RDS runs databases, and Route 53 is DNS."),
+        (1, "What does IAM control?", "Who may do what", ("The price", "The network speed", "The backups"), "Users, roles and policies live there."),
+        (2, "How should a program on EC2 get access to S3?", "With a role attached to the instance", ("With keys in the code", "With the root account", "With an access key in a config file"), "Roles give short-lived credentials, so nothing has to be stored."),
+        (2, "What is a security group?", "A firewall for a resource", ("A group of employees", "An encryption key", "A list of trusted administrators"), "It lists the traffic that is allowed."),
+        (2, "When does Lambda fit well?", "Short tasks that run on an event", ("A database", "A job that runs for hours", "Heavy work that keeps running all day"), "A run is limited to 15 minutes."),
+        (3, "A private subnet needs to download updates. What does it use?", "A NAT gateway", ("A public IP on each server", "An open security group", "A second account"), "Traffic can leave, but nobody can start a connection from outside."),
+    ],
+    "distributed-systems": [
+        (1, "Why can a call to another service fail even when both work?", "The network between them can fail", ("The code is too short", "Clocks are exact", "Both may use the same programming language"), "Plan for timeouts, retries and partial failure."),
+        (2, "What makes a retry safe?", "The operation is idempotent", ("It is fast", "It is written in Go", "The operation is very quick"), "Doing it twice then has the same effect as doing it once."),
+        (2, "Why add random jitter to retries?", "So clients do not all come back at the same moment", ("To make them faster", "To hide errors", "So that each client gets a different answer in the end"), "Synchronised retries can bring a recovering service down again."),
+        (2, "What does eventual consistency mean?", "Copies agree after a while when writes stop", ("Copies always agree", "Copies never agree", "Writes are refused until all copies agree"), "Readers can see an old value for a short time."),
+        (3, "During a network split, what must a system choose between?", "Consistency and availability", ("Speed and price", "Reads and writes", "Security and good performance"), "This is the CAP theorem."),
+        (3, "A cluster of five nodes decides by majority. How many failures can it survive?", "Two", ("Four", "One", "Three"), "Three of five are still a majority."),
+    ],
+    "observability": [
+        (1, "What are the three classic signals?", "Logs, metrics and traces", ("CPU, disk and memory", "Tests, builds and deploys", "Users, roles and keys"), "Metrics show that something is wrong, traces where, and logs why."),
+        (2, "Why look at the 95th percentile instead of the average latency?", "It shows what slow requests feel like", ("It is easier to calculate", "It is always lower", "It shows what the best server can reach"), "An average hides a slow minority."),
+        (2, "What makes a good alert?", "It points to harm for users and needs action now", ("It fires every hour", "It lists every log line", "It reports every change so that nothing can be missed"), "Alerts without action teach people to ignore them."),
+        (2, "What does a trace id do?", "Connects the work of one request across services", ("Encrypts the log", "Counts users", "Shows which user has changed a record in a table"), "Pass it on with every call."),
+        (3, "Why is a user id a bad metric label?", "Each value creates a new time series", ("It is a number", "It is secret", "The number is too long to be stored"), "High cardinality makes metrics slow and expensive. Put ids into logs or traces."),
+        (3, "A service promises 99.9 percent a month. About how much downtime is that?", "43 minutes", ("4 minutes", "7 hours", "1 day"), "0.1 percent of 30 days is about 43 minutes. This is the error budget."),
+    ],
+    "data-viz": [
+        (1, "Which chart shows change over time best?", "Line chart", ("Pie chart", "Scatter plot", "Treemap"), "The eye follows the line from left to right."),
+        (1, "Why should bars start at zero?", "Their length shows the value", ("It looks nicer", "It saves space", "The numbers are easier to print"), "A cut axis makes small differences look large."),
+        (2, "What shows the relation between two numbers best?", "Scatter plot", ("Pie chart", "Stacked bars", "Gauge"), "Each point is one observation."),
+        (2, "About one in twelve men has trouble telling red from green. What helps?", "Adding labels or shapes, not only colour", ("Brighter red", "More colours", "Using lighter shades of red and green"), "Never let colour carry the meaning alone."),
+        (2, "What should a dashboard answer first?", "The question its readers have to decide on", ("Everything in the database", "What is easy to query", "As many questions as fit on one screen"), "Start with the decision, then choose the numbers."),
+        (3, "Two lines use two different y axes. What is the risk?", "They seem related because of the chosen scales", ("The chart loads slowly", "The data changes", "The second line is always drawn too thin"), "Use two charts or an index with the same start."),
+    ],
+    "etl": [
+        (1, "What do the letters ETL stand for?", "Extract, transform, load", ("Edit, test, launch", "Encrypt, transfer, log", "Extract, train, learn"), "ELT loads the raw data first and transforms it in the warehouse."),
+        (2, "A daily job runs twice by mistake. What keeps the data right?", "Replacing the day's partition instead of adding to it", ("Running it a third time", "A faster server", "Adding both results and dividing them by two"), "The job is then idempotent."),
+        (2, "What is a backfill?", "Running the pipeline for past dates", ("Deleting old data", "A backup", "Copying the pipeline to a second server"), "Jobs that take the date as a parameter make it easy."),
+        (2, "Why keep the raw data?", "You can transform it again when the logic was wrong", ("It is smaller", "It is faster to query", "It is easier to read than the finished tables"), "Mistakes in the logic can then be repaired."),
+        (3, "Events arrive two hours late. What does a watermark decide?", "How long to wait before a time window is closed", ("Who owns the data", "The size of a file", "Which events are deleted from the source system"), "Later events need a separate rule, such as a correction."),
+        (3, "What is a slowly changing dimension of type 2?", "A new row for each version, with valid dates", ("Overwriting the old value", "A table that is updated once a year", "A table that is loaded slowly to protect the source"), "Old facts can then be joined to the value that was true at the time."),
+    ],
+    "ml-maths": [
+        (1, "What does the gradient point to?", "The direction of steepest increase", ("The minimum", "The origin", "The nearest minimum of the function"), "Gradient descent therefore steps the opposite way."),
+        (1, "A is 3 by 4 and B is 4 by 2. What is the shape of AB?", "3 by 2", ("4 by 4", "2 by 3", "It is not defined"), "The inner sizes match and disappear."),
+        (2, "What does a dot product of zero say about two vectors?", "They are perpendicular", ("They are equal", "They point the same way", "One is longer"), "Cosine similarity is then zero as well."),
+        (2, "A test is 99 percent accurate, and one person in 10,000 is ill. Why are most positive results wrong?", "Healthy people are so many that their errors outnumber the ill", ("The test is broken", "Accuracy changes with time", "One percent of 10,000 people are ill and never get a test result"), "This is Bayes' theorem: the base rate matters."),
+        (3, "What does the chain rule do in backpropagation?", "Multiplies the local derivatives along the path", ("Adds all the weights", "Sorts the layers", "Chooses the order in which the layers are trained"), "Each layer passes on the gradient times its own derivative."),
+        (3, "What do the first principal components keep?", "The directions with the most variance", ("The first columns", "The labels", "The features with the best names"), "Scale the features first, or the largest unit wins."),
+    ],
+    "pytorch": [
+        (1, "What does `loss.backward()` do?", "Calculates the gradients", ("Updates the weights", "Loads the data", "Sets the gradients to zero"), "The optimiser's step then updates the weights."),
+        (2, "Why call `optimizer.zero_grad()` in each step?", "Gradients add up otherwise", ("To free the GPU", "To reset the weights", "The weights would be lost"), "PyTorch accumulates gradients on purpose."),
+        (2, "What does `model.eval()` change?", "How layers such as dropout and batch norm behave", ("It turns off gradients", "It deletes the optimiser", "Whether the model may still change its weights"), "Use torch.no_grad() as well to save memory."),
+        (2, "Error: 'expected all tensors to be on the same device'. What is wrong?", "The model and the data are in different places", ("The batch is too large", "The loss is negative", "The tensors have different numbers of rows"), "Move both with .to(device)."),
+        (3, "What should you pass to CrossEntropyLoss?", "Raw scores, without softmax", ("Probabilities after softmax", "One-hot rows only", "Rounded classes"), "It applies log-softmax itself, so a second softmax weakens the gradients."),
+        (3, "GPU memory grows with every step until it runs out. What is a common cause?", "Adding the loss tensor to a list or a total", ("A learning rate that is too small", "Too few layers", "Using a batch size that is a power of two"), "The tensor keeps its whole graph alive. Store loss.item() instead."),
+    ],
+    "nlp": [
+        (1, "What does tokenisation do?", "Splits text into units the model can use", ("Translates text", "Removes all verbs", "Replaces names with random numbers"), "Units can be words, parts of words or characters."),
+        (2, "What does TF-IDF give a high weight to?", "Words frequent in this text but rare in others", ("The most common words overall", "The longest words", "Words that appear in every text of the collection"), "Words like 'the' therefore get almost none."),
+        (2, "Why do modern models use subwords?", "Unknown words can be built from known parts", ("They are shorter to print", "They need no training", "Every word then gets the same number of letters"), "The vocabulary stays small as well."),
+        (2, "'Bank' of a river and 'bank' for money: what tells them apart?", "Contextual embeddings", ("One fixed vector per word", "A stop word list", "Lower case"), "The vector depends on the words around it."),
+        (3, "What does attention calculate for each token?", "How much every other token matters to it", ("Its position in the alphabet", "Its frequency in the corpus", "How often it appears in the training data"), "Queries are compared with keys, and the weights mix the values."),
+        (3, "Accuracy is 95 percent, but 95 percent of the messages are normal. What should you report?", "Precision and recall for the rare class", ("Accuracy with more decimals", "The training loss", "Accuracy on the training messages"), "A model that always says 'normal' gets the same accuracy."),
+    ],
+}

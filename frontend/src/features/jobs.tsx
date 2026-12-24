@@ -4,7 +4,8 @@ import clsx from "clsx";
 import { Bookmark, BookmarkCheck, Briefcase, MapPin, RadioTower, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { sparks } from "@/components/motion/sparks";
 import { Badge, Button, Ring, type BadgeTone } from "@/components/ui/basics";
 import { useToast } from "@/components/ui/overlay";
 import { api, errorText } from "@/lib/api";
@@ -57,10 +58,12 @@ export function SaveButton({ jobId, saved, label }: { jobId: string; saved: bool
   const [state, setState] = useState<{ from: boolean; to: boolean } | null>(null);
   const toast = useToast();
   const router = useRouter();
+  const button = useRef<HTMLButtonElement>(null);
   const on = state && state.from === saved ? state.to : saved;
   const toggle = async () => {
     if (!me) return router.push(`/signup?next=/jobs/${jobId}`);
     setState({ from: saved, to: !on });
+    if (!on) sparks(button.current);
     try {
       if (on) await api(`/saved/${jobId}`, { method: "DELETE" });
       else await api(`/saved/${jobId}`, { method: "PUT", body: { is_target: true } });
@@ -74,20 +77,21 @@ export function SaveButton({ jobId, saved, label }: { jobId: string; saved: bool
   const Icon = on ? BookmarkCheck : Bookmark;
   if (label)
     return (
-      <Button look="outline" onClick={toggle} aria-pressed={on}>
-        <Icon className={clsx("size-4.5", on && "text-solar")} aria-hidden /> {on ? "Saved" : "Save job"}
+      <Button ref={button} look="outline" onClick={toggle} aria-pressed={on}>
+        <Icon key={String(on)} className={clsx("size-4.5", on && "pop text-solar")} aria-hidden /> {on ? "Saved" : "Save job"}
       </Button>
     );
   return (
-    <button type="button" onClick={toggle} aria-pressed={on} aria-label={on ? "Remove from saved jobs" : "Save job"} className="text-muted hover:bg-raised hover:text-soft grid size-11 shrink-0 place-items-center rounded-full">
-      <Icon className={clsx("size-5", on && "text-solar")} aria-hidden />
+    <button ref={button} type="button" onClick={toggle} aria-pressed={on} aria-label={on ? "Remove from saved jobs" : "Save job"} className="text-muted hover:bg-raised hover:text-soft grid size-11 shrink-0 place-items-center rounded-full">
+      <Icon key={String(on)} className={clsx("size-5", on && "pop text-solar")} aria-hidden />
     </button>
   );
 }
 
 export function JobRow({ job, match, saved, extra }: { job: JobCard; match?: MatchBrief | null; saved?: boolean; extra?: React.ReactNode }) {
   return (
-    <article className="panel hover:border-violet/60 relative flex gap-4 p-4 transition sm:p-5">
+    <article className="panel group relative flex gap-4 overflow-hidden p-4 sm:p-5">
+      <span className="from-solar via-infrared to-violet absolute inset-y-0 left-0 w-1 origin-top scale-y-0 bg-linear-to-b transition-transform duration-500 group-hover:scale-y-100 group-focus-within:scale-y-100" aria-hidden />
       <div className="hidden sm:block">
         <CompanyTile name={job.company.name} />
       </div>
@@ -143,7 +147,14 @@ export function JobRow({ job, match, saved, extra }: { job: JobCard; match?: Mat
 
 /** Says plainly where the jobs come from and how current they are. */
 export function DataBanner() {
-  const { data } = useData<DataStatus>("/jobs/status");
+  const { data, reload } = useData<DataStatus>("/jobs/status");
+  const reading = data?.mode === "empty" && (data.waiting > 0 || !data.failing);
+  useEffect(() => {
+    if (!reading) return;
+    // On the very first start the listings arrive while someone is already looking at this page.
+    const timer = setInterval(() => void reload().then(() => refresh("/matches", "/jobs", "/companies")), 8000);
+    return () => clearInterval(timer);
+  }, [reading, reload]);
   if (!data) return null;
   if (data.mode === "demo")
     return (
@@ -155,16 +166,15 @@ export function DataBanner() {
   if (data.mode === "empty")
     return (
       <p className="border-line bg-raised mb-5 flex items-start gap-3 rounded-2xl border px-4 py-3 text-sm">
-        <RadioTower className="text-violet mt-0.5 size-4 shrink-0" aria-hidden />
-        {data.waiting > 0 || !data.failing ? "Job sources are being read for the first time. Listings appear here within a few minutes." : "No job source could be reached yet, so there is nothing to show. Nothing has been made up to fill the gap."}
+        <RadioTower className={clsx("text-violet mt-0.5 size-4 shrink-0", reading && "animate-pulse-soft")} aria-hidden />
+        {reading ? "Job sources are being read for the first time. Listings appear here by themselves within a few minutes." : "No job source could be reached yet, so there is nothing to show. Nothing has been made up to fill the gap."}
       </p>
     );
   return (
     <p className="text-muted mb-5 flex items-start gap-2.5 text-sm">
       <RadioTower className="text-solar mt-0.5 size-4 shrink-0" aria-hidden />
       <span>
-        {plural(data.open_jobs, "open technical job")} read directly from {data.providers.join(", ")}. Last update {timeAgo(data.last_success_at)}.
-        {data.message && <strong className="text-coral font-medium"> {data.message}</strong>}
+        {plural(data.open_jobs, "open technical job")} read directly from {data.providers.join(", ")}. Last update {timeAgo(data.last_success_at)}.{data.message && <strong className="text-coral font-medium"> {data.message}</strong>}
       </span>
     </p>
   );

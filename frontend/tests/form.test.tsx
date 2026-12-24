@@ -37,7 +37,11 @@ describe("skill picker", () => {
 
 describe("fields", () => {
   it("connects label, error and state for screen readers", () => {
-    render(<Field label="Email" error="Enter a valid email address">{(ids) => <Input {...ids} />}</Field>);
+    render(
+      <Field label="Email" error="Enter a valid email address">
+        {(ids) => <Input {...ids} />}
+      </Field>,
+    );
     const input = screen.getByLabelText("Email");
     expect(input).toBeInvalid();
     expect(input).toHaveAccessibleDescription("Enter a valid email address");
@@ -45,7 +49,18 @@ describe("fields", () => {
   it("chips report whether they are on", async () => {
     function Days() {
       const [value, setValue] = useState([0]);
-      return <Chips label="Days" multiple value={value} onChange={setValue} options={[{ value: 0, label: "Mon" }, { value: 1, label: "Tue" }]} />;
+      return (
+        <Chips
+          label="Days"
+          multiple
+          value={value}
+          onChange={setValue}
+          options={[
+            { value: 0, label: "Mon" },
+            { value: 1, label: "Tue" },
+          ]}
+        />
+      );
     }
     render(<Days />);
     await userEvent.click(screen.getByRole("button", { name: "Tue" }));

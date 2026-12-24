@@ -1,7 +1,10 @@
 from fastapi import APIRouter
 
+from app.data.coding_problems import PROBLEMS
 from app.data.companies import CATEGORIES
+from app.data.interview_bank import ALL_QUESTIONS
 from app.data.places import CITIES, COUNTRY_NAMES
+from app.data.quizzes import QUIZZES
 from app.data.roles import ROLES
 from app.data.skills import LEVELS, SKILLS
 
@@ -33,4 +36,5 @@ def catalog() -> dict:
         "countries": [{"code": c, "name": n} for c, n in sorted(COUNTRY_NAMES.items(), key=lambda i: i[1])],
         "cities": [{"name": city, "country": country} for city, (country, _) in sorted(CITIES.items())],
         "company_categories": [{"key": k, "name": n} for k, n in CATEGORIES.items()],
+        "practice": {"checks": sum(len(pool) for pool in QUIZZES.values()), "interviews": len(ALL_QUESTIONS) + len(PROBLEMS)},
     }

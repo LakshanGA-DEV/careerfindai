@@ -8,8 +8,9 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
-from sqlalchemy.exc import OperationalError
+from sqlalchemy.exc import DataError, IntegrityError, OperationalError
 
+from app.core.clock import set_zone
 from app.core.config import get_settings
 from app.core.logging import configure_logging, request_id
 from app.db.base import new_id, utcnow
@@ -71,6 +72,7 @@ async def guard(request: Request, call_next):
     given = request.headers.get("x-request-id", "")
     rid = given if re.fullmatch(r"[A-Za-z0-9-]{8,32}", given) else new_id()
     request_id.set(rid)
+    set_zone(request.headers.get("x-timezone"))
     if request.method not in ("GET", "HEAD", "OPTIONS"):
         origin = request.headers.get("origin")
         # Browsers always send Origin with cross-site changes. Tools without cookies are unaffected.
@@ -91,6 +93,18 @@ async def invalid_input(_: Request, error: RequestValidationError) -> JSONRespon
     """One readable message plus field details. The submitted values are not repeated."""
     fields = [{"field": ".".join(str(p) for p in e["loc"] if p not in ("body", "query", "path")), "message": e["msg"].removeprefix("Value error, ")} for e in error.errors()]
     return JSONResponse({"detail": fields[0]["message"] if fields else "Please check your input.", "fields": fields}, 422)
+
+
+@app.exception_handler(IntegrityError)
+async def already_there(_: Request, __: IntegrityError) -> JSONResponse:
+    """Two identical requests at the same moment, such as a double click. The first one has been saved."""
+    return JSONResponse({"detail": "This was already saved."}, 409)
+
+
+@app.exception_handler(DataError)
+async def cannot_be_stored(_: Request, __: DataError) -> JSONResponse:
+    """PostgreSQL refuses some values that Python accepts, such as text with a NUL character."""
+    return JSONResponse({"detail": "Something you entered contains characters or numbers that cannot be saved. Please remove them and try again."}, 422)
 
 
 @app.exception_handler(OperationalError)

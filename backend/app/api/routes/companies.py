@@ -10,15 +10,15 @@ from app.data.roles import ROLE_BY_KEY
 from app.data.skills import SKILL_BY_KEY
 from app.db.models import Company, CompanyCategory, JobListing, JobSource, MatchResult, SavedCompany
 from app.integrations.job_sources.adapters import PROVIDERS
+from app.modules.jobs.ingest import still_open
 from app.modules.jobs.views import job_card
 from app.modules.matching.service import ensure_matches
 
 router = APIRouter(prefix="/companies", tags=["companies"])
-_OPEN = (JobListing.expired_at.is_(None), JobListing.duplicate_of_id.is_(None))
 
 
 def _open_counts(db: Db, ids: list[int]) -> dict[int, int]:
-    return dict(db.execute(select(JobListing.company_id, func.count()).where(JobListing.company_id.in_(ids), *_OPEN).group_by(JobListing.company_id)).all())
+    return dict(db.execute(select(JobListing.company_id, func.count()).where(JobListing.company_id.in_(ids), still_open()).group_by(JobListing.company_id)).all())
 
 
 def _readiness(db: Db, user_id: str, ids: list[int]) -> dict[int, dict]:
@@ -27,7 +27,7 @@ def _readiness(db: Db, user_id: str, ids: list[int]) -> dict[int, dict]:
     rows = db.execute(
         select(JobListing.company_id, MatchResult.score, MatchResult.readiness)
         .join(MatchResult, MatchResult.job_id == JobListing.id)
-        .where(MatchResult.user_id == user_id, JobListing.company_id.in_(ids), MatchResult.role_fit >= 0.5, *_OPEN)
+        .where(MatchResult.user_id == user_id, JobListing.company_id.in_(ids), MatchResult.role_fit >= 0.5, still_open())
         .order_by(MatchResult.score.desc())
     )
     best: dict[int, dict] = {}
@@ -58,10 +58,10 @@ def list_companies(
     if category:
         query = query.where(exists().where(CompanyCategory.company_id == Company.id, CompanyCategory.category == category))
     if hiring:
-        query = query.where(exists().where(JobListing.company_id == Company.id, *_OPEN))
+        query = query.where(exists().where(JobListing.company_id == Company.id, still_open()))
     companies = db.scalars(query.limit(300)).all()
     if role:
-        hiring_for = set(db.scalars(select(JobListing.company_id).where(JobListing.role_key == role, *_OPEN).distinct()))
+        hiring_for = set(db.scalars(select(JobListing.company_id).where(JobListing.role_key == role, still_open()).distinct()))
         companies = [c for c in companies if role in c.typical_roles or c.id in hiring_for]
     ids = [c.id for c in companies]
     counts = _open_counts(db, ids)
@@ -83,7 +83,7 @@ def _find(db: Db, slug: str) -> Company:
 def read_company(slug: str, db: Db, user: MaybeUser) -> dict:
     company = _find(db, slug)
     jobs = db.scalars(
-        select(JobListing).where(JobListing.company_id == company.id, *_OPEN).options(selectinload(JobListing.requirements), selectinload(JobListing.places))
+        select(JobListing).where(JobListing.company_id == company.id, still_open()).options(selectinload(JobListing.requirements), selectinload(JobListing.places))
         .order_by(JobListing.published_at.desc().nulls_last())
     ).all()
     source = db.scalar(select(JobSource).where(JobSource.company_id == company.id))

@@ -2,10 +2,12 @@
 
 import clsx from "clsx";
 import { ArrowLeft, CircleCheck, CircleX } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { Button, ErrorState, LinkButton, Loading, Neon, Panel, ProgressBar, RichText } from "@/components/ui/basics";
+import { sparks } from "@/components/motion/sparks";
+import { Button, ErrorState, LinkButton, Loading, Neon, Panel, ProgressBar, RichText, Ring } from "@/components/ui/basics";
 import { api, errorText } from "@/lib/api";
 import { refresh } from "@/lib/use-data";
 
@@ -30,6 +32,7 @@ export default function CheckPage() {
   const [quiz, setQuiz] = useState<Quiz | null>(null);
   const [answers, setAnswers] = useState<Record<number, string>>({});
   const [index, setIndex] = useState(0);
+  const [forward, setForward] = useState(true);
   const [result, setResult] = useState<Result | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -65,8 +68,10 @@ export default function CheckPage() {
       <div className="mx-auto max-w-3xl">
         {back}
         <Neon tone={result.passed ? "solar" : "coral"} className="p-6 text-center sm:p-8">
-          <p className="font-display text-6xl font-semibold">{result.score}%</p>
-          <h1 className="mt-2 text-2xl font-semibold">{result.passed ? "Well done" : "Not there yet, and that is useful to know"}</h1>
+          <div className="grid place-items-center">
+            <Ring value={result.score} size={160} label="Your result" />
+          </div>
+          <h1 className="mt-5 text-2xl font-semibold">{result.passed ? "Well done" : "Not there yet, and that is useful to know"}</h1>
           <p className="text-muted mx-auto mt-2 max-w-md">
             {result.correct} of {result.total} right. {result.message}
           </p>
@@ -110,12 +115,19 @@ export default function CheckPage() {
   const submit = async () => {
     setBusy(true);
     try {
-      setResult(await api<Result>(`/assessments/${skill}`, { body: { seed: quiz.seed, answers } }));
+      const outcome = await api<Result>(`/assessments/${skill}`, { body: { seed: quiz.seed, answers } });
+      setResult(outcome);
+      window.scrollTo({ top: 0 });
+      if (outcome.passed) setTimeout(() => sparks(null, 100), 700);
       void refresh("/curriculum", "/lessons", "/dashboard", "/matches", "/profile", "/progress", "/planner", "/skill-gaps");
     } catch (e) {
       setError(errorText(e));
     }
     setBusy(false);
+  };
+  const go = (step: 1 | -1) => {
+    setForward(step === 1);
+    setIndex(index + step);
   };
   return (
     <div className="mx-auto max-w-2xl">
@@ -127,32 +139,46 @@ export default function CheckPage() {
           {index + 1} of {quiz.questions.length}
         </span>
       </div>
-      <Panel className="sm:p-7">
-        <fieldset>
-          <legend className="font-display mb-5 text-xl leading-snug font-semibold">
-            <RichText text={question.question} />
-          </legend>
-          <div className="space-y-2.5">
-            {question.options.map((option) => {
-              const on = answers[question.id] === option;
-              return (
-                <label key={option} className={clsx("flex min-h-13 cursor-pointer items-center gap-3.5 rounded-xl border px-4 py-3 transition", on ? "border-solar bg-solar/12" : "border-line hover:border-violet/60")}>
-                  <input type="radio" name={`q${question.id}`} className="accent-solar size-5 shrink-0" checked={on} onChange={() => setAnswers({ ...answers, [question.id]: option })} />
-                  <span className="min-w-0">
-                    <RichText text={option} />
-                  </span>
-                </label>
-              );
-            })}
-          </div>
-        </fieldset>
+      <Panel className="overflow-hidden sm:p-7">
+        <AnimatePresence mode="popLayout" initial={false} custom={forward}>
+          <motion.fieldset
+            key={question.id}
+            initial={{ opacity: 0, x: forward ? 70 : -70 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: forward ? -70 : 70, pointerEvents: "none", transition: { duration: 0.16 } }}
+            transition={{ duration: 0.38, ease: [0.16, 1, 0.3, 1] }}
+          >
+            <legend className="font-display mb-5 text-xl leading-snug font-semibold">
+              <RichText text={question.question} />
+            </legend>
+            <div className="space-y-2.5">
+              {question.options.map((option) => {
+                const on = answers[question.id] === option;
+                return (
+                  <label
+                    key={option}
+                    className={clsx(
+                      "flex min-h-13 cursor-pointer items-center gap-3.5 press rounded-xl border px-4 py-3 transition duration-200",
+                      on ? "border-solar from-solar/20 to-infrared/10 bg-linear-to-r shadow-[0_0_26px_-8px_var(--color-molten)]" : "border-line hover:border-violet/60 hover:translate-x-1",
+                    )}
+                  >
+                    <input type="radio" name={`q${question.id}`} className="accent-solar size-5 shrink-0" checked={on} onChange={() => setAnswers({ ...answers, [question.id]: option })} />
+                    <span className="min-w-0">
+                      <RichText text={option} />
+                    </span>
+                  </label>
+                );
+              })}
+            </div>
+          </motion.fieldset>
+        </AnimatePresence>
         {error && (
           <p role="alert" className="mt-4 text-[#ff8fa3]">
             {error}
           </p>
         )}
         <div className="mt-6 flex justify-between gap-3">
-          <Button look="quiet" disabled={index === 0} onClick={() => setIndex(index - 1)}>
+          <Button look="quiet" disabled={index === 0} onClick={() => go(-1)}>
             Back
           </Button>
           {last ? (
@@ -160,7 +186,7 @@ export default function CheckPage() {
               See my result
             </Button>
           ) : (
-            <Button disabled={!answers[question.id]} onClick={() => setIndex(index + 1)}>
+            <Button disabled={!answers[question.id]} onClick={() => go(1)}>
               Next
             </Button>
           )}

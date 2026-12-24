@@ -16,7 +16,7 @@ from app.db.models import (
     Project,
     TargetRole,
 )
-from app.modules.jobs.ingest import jobs_revision
+from app.modules.jobs.ingest import jobs_revision, still_open
 from app.modules.matching.engine import Candidate, Job, JobRequirement, effective_skills, match
 
 
@@ -102,7 +102,7 @@ def _refresh_matches(db: Session, user_id: str) -> None:
     weights = get_settings().weights
     jobs = db.scalars(
         select(JobListing)
-        .where(JobListing.expired_at.is_(None), JobListing.duplicate_of_id.is_(None))
+        .where(still_open())
         .options(selectinload(JobListing.requirements), selectinload(JobListing.places))
     ).all()
     db.execute(delete(MatchResult).where(MatchResult.user_id == user_id))

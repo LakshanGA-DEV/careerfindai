@@ -156,9 +156,13 @@ function RoleAndExperience({ profile, catalog }: { profile: Profile; catalog: Ca
             </Select>
           )}
         </Field>
-        <Field label="Current field" hint={switching ? "Helps to describe your change of direction" : "Optional"}>{(ids) => <Input {...ids} value={field} onChange={(e) => setField(e.target.value)} maxLength={80} placeholder="Student, teacher, support engineer" />}</Field>
+        <Field label="Current field" hint={switching ? "Helps to describe your change of direction" : "Optional"}>
+          {(ids) => <Input {...ids} value={field} onChange={(e) => setField(e.target.value)} maxLength={80} placeholder="Student, teacher, support engineer" />}
+        </Field>
         <Field label="Years of professional work">{(ids) => <Input {...ids} type="number" min={0} max={60} step={0.5} value={total} onChange={(e) => setTotal(e.target.value)} />}</Field>
-        <Field label="Of those, relevant to your goal" hint="Unrelated years count a little, as transferable experience">{(ids) => <Input {...ids} type="number" min={0} max={60} step={0.5} value={relevant} onChange={(e) => setRelevant(e.target.value)} />}</Field>
+        <Field label="Of those, relevant to your goal" hint="Unrelated years count a little, as transferable experience">
+          {(ids) => <Input {...ids} type="number" min={0} max={60} step={0.5} value={relevant} onChange={(e) => setRelevant(e.target.value)} />}
+        </Field>
         <Field label="Portfolio link">{(ids) => <Input {...ids} type="url" value={links.portfolio_url} onChange={(e) => setLinks({ ...links, portfolio_url: e.target.value })} placeholder="Optional" />}</Field>
         <Field label="LinkedIn link">{(ids) => <Input {...ids} type="url" value={links.linkedin_url} onChange={(e) => setLinks({ ...links, linkedin_url: e.target.value })} placeholder="Optional" />}</Field>
         <div className="sm:col-span-2">
@@ -220,7 +224,16 @@ function Projects({ profile, catalog }: { profile: Profile; catalog: Catalog }) 
           </li>
         ))}
       </ul>
-      <Dialog open={open} onClose={() => setOpen(false)} title="Add a project" footer={<Button busy={busy} disabled={!form.title.trim()} onClick={add}>Add project</Button>}>
+      <Dialog
+        open={open}
+        onClose={() => setOpen(false)}
+        title="Add a project"
+        footer={
+          <Button busy={busy} disabled={!form.title.trim()} onClick={add}>
+            Add project
+          </Button>
+        }
+      >
         <div className="space-y-4">
           <Field label="Name">{(ids) => <Input {...ids} value={form.title} maxLength={120} onChange={(e) => setForm({ ...form, title: e.target.value })} />}</Field>
           <Field label="What it does and what you did">{(ids) => <Textarea {...ids} value={form.description} maxLength={2000} onChange={(e) => setForm({ ...form, description: e.target.value })} />}</Field>
@@ -252,9 +265,7 @@ function Experiences({ profile }: { profile: Profile }) {
   };
   return (
     <Disclosure title="Experience details" hint={profile.experiences.length ? plural(profile.experiences.length, "entry", "entries") : "Internships, freelance, open source"}>
-      <p className="text-muted mb-3">
-        Each kind counts differently. A year of relevant work counts fully, an internship year counts half, and open source or academic work counts a little. In total this comes to {profile.counted_years} counted years.
-      </p>
+      <p className="text-muted mb-3">Each kind counts differently. A year of relevant work counts fully, an internship year counts half, and open source or academic work counts a little. In total this comes to {profile.counted_years} counted years.</p>
       <ul className="divide-line/60 divide-y">
         {profile.experiences.map((e) => (
           <li key={e.id} className="flex items-center gap-3 py-2.5">
@@ -355,7 +366,16 @@ function GitHub({ profile }: { profile: Profile }) {
         <div className="mt-4">
           {repos.length === 0 && <p>No public repositories of your own were found.</p>}
           {repos.map((r) => (
-            <Check key={r.name} checked={chosen.includes(r.name)} onChange={(e) => setChosen(e.target.checked ? [...chosen, r.name] : chosen.filter((n) => n !== r.name))} label={<>{r.name} <span className="text-muted text-sm">{[r.language, r.description].filter(Boolean).join(". ")}</span></>} />
+            <Check
+              key={r.name}
+              checked={chosen.includes(r.name)}
+              onChange={(e) => setChosen(e.target.checked ? [...chosen, r.name] : chosen.filter((n) => n !== r.name))}
+              label={
+                <>
+                  {r.name} <span className="text-muted text-sm">{[r.language, r.description].filter(Boolean).join(". ")}</span>
+                </>
+              }
+            />
           ))}
           {repos.length > 0 && (
             <Button size="sm" className="mt-3" disabled={!chosen.length} onClick={() => act(() => api("/profile/github/import", { body: { username, repositories: chosen } }), "Repositories added as projects.")}>
@@ -387,7 +407,7 @@ function ProfileContent() {
             {profile.completeness.missing.map((m, i) => (
               <span key={m.name}>
                 {i > 0 && ", "}
-                <Link href={m.link} className="text-solar hover:underline">
+                <Link href={m.link} className="text-solar underline decoration-solar/45 underline-offset-3 transition hover:decoration-solar">
                   {m.name.toLowerCase()}
                 </Link>
               </span>

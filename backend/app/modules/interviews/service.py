@@ -214,7 +214,7 @@ def _project_questions(db: Session, user_id: str, count: int, rng: random.Random
     for project in projects[:3]:
         add(f"Walk me through {project.title}. What problem does it solve, and what did you build yourself?", "Which part was hardest, and how did you get past it?")
         for key in project.skills[:2]:
-            name = SKILL_BY_KEY[key].name if key in SKILL_BY_KEY else key
+            name = SKILL_BY_KEY[key].inline if key in SKILL_BY_KEY else key
             add(f"You list {name} on {project.title}. Why did you choose it, and what would have been the alternative?", f"What did {name} make harder?", key, decision)
     title = projects[0].title
     add(f"If ten times more people used {title} tomorrow, what would break first and what would you do?", "How would you find out before your users do?", "", decision)

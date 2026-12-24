@@ -80,9 +80,7 @@ function MatchSection({ job, detail }: { job: JobDetail; detail: MatchDetail }) 
 
       <Panel>
         <h2 className="text-xl font-semibold">Required skills</h2>
-        <p className="text-muted mt-1 text-sm">
-          {match.skills.coverage === null ? "The listing does not name required skills clearly." : `You cover ${match.skills.coverage} percent. This role usually needs ${match.skills.needed_level.toLowerCase()} level.`}
-        </p>
+        <p className="text-muted mt-1 text-sm">{match.skills.coverage === null ? "The listing does not name required skills clearly." : `You cover ${match.skills.coverage} percent. This role usually needs ${match.skills.needed_level.toLowerCase()} level.`}</p>
         <ul className="divide-line/60 mt-2 divide-y">
           {match.skills.required.map((item) => (
             <SkillLine key={item.name} item={item} evidence={quotes.get(item.skill)} />
@@ -147,7 +145,10 @@ function SourcePanel({ job, path }: { job: JobDetail; path: string }) {
       <dl className="mt-3 space-y-2.5 text-sm [&_dt]:text-muted">
         <div className="flex justify-between gap-3">
           <dt>Read from</dt>
-          <dd className="text-right">{job.source.provider}{job.source.kind === "official" && ", employer's own board"}</dd>
+          <dd className="text-right">
+            {job.source.provider}
+            {job.source.kind === "official" && ", employer's own board"}
+          </dd>
         </div>
         <div className="flex justify-between gap-3">
           <dt>Published</dt>
@@ -221,7 +222,7 @@ export default function JobPage() {
             <div className="min-w-0">
               <h1 className="text-3xl leading-tight font-semibold sm:text-4xl">{job.title}</h1>
               <p className="mt-1.5 text-lg">
-                <Link href={`/companies/${job.company.slug}`} className="text-solar hover:underline">
+                <Link href={`/companies/${job.company.slug}`} className="text-solar underline decoration-solar/45 underline-offset-3 transition hover:decoration-solar">
                   {job.company.name}
                 </Link>
               </p>
@@ -287,7 +288,10 @@ export default function JobPage() {
         {(job.sponsorship || job.authorisation_note) && (
           <Panel>
             <h2 className="text-lg font-semibold">Work authorisation</h2>
-            <p className="mt-2 text-sm">{{ offered: "The listing mentions visa support.", not_offered: "The listing says visas are not sponsored.", citizens_only: "The listing mentions a citizenship or clearance requirement." }[job.sponsorship ?? ""] ?? "The listing mentions work authorisation, but not whether visas are sponsored."}</p>
+            <p className="mt-2 text-sm">
+              {{ offered: "The listing mentions visa support.", not_offered: "The listing says visas are not sponsored.", citizens_only: "The listing mentions a citizenship or clearance requirement." }[job.sponsorship ?? ""] ??
+                "The listing mentions work authorisation, but not whether visas are sponsored."}
+            </p>
             <p className="text-muted mt-2 text-sm">&ldquo;{job.authorisation_note.slice(0, 220)}&rdquo;</p>
           </Panel>
         )}

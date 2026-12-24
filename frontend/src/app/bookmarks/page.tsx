@@ -1,11 +1,11 @@
 "use client";
 
-import clsx from "clsx";
 import { BellRing, Bookmark, Building2, ClipboardList, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { Badge, Button, EmptyState, ErrorState, LinkButton, Loading, PageHeader, Panel } from "@/components/ui/basics";
+import { Tabs } from "@/components/ui/tabs";
 import { Check, Chips, Field, Select, SkillPicker, Textarea } from "@/components/ui/form";
 import { Confirm, Dialog, useToast } from "@/components/ui/overlay";
 import { CompanyTile, FreshnessBadge, JobRow } from "@/features/jobs";
@@ -45,7 +45,14 @@ function SavedJobs() {
     <>
       {data.length > 1 && (
         <div className="mb-4">
-          <LinkButton look="outline" size="sm" href={`/compare?jobs=${data.slice(0, 3).map((d) => d.job.id).join(",")}`}>
+          <LinkButton
+            look="outline"
+            size="sm"
+            href={`/compare?jobs=${data
+              .slice(0, 3)
+              .map((d) => d.job.id)
+              .join(",")}`}
+          >
             Compare {data.length > 3 ? "the latest 3" : "these"}
           </LinkButton>
         </div>
@@ -76,7 +83,7 @@ function SavedCompanies() {
     <ul className="grid gap-3 md:grid-cols-2">
       {data.map((c) => (
         <li key={c.slug}>
-          <Link href={`/companies/${c.slug}`} className="panel hover:border-violet/60 flex items-center gap-4 p-4">
+          <Link href={`/companies/${c.slug}`} data-tilt className="panel flex items-center gap-4 p-4">
             <CompanyTile name={c.name} />
             <span>
               <span className="block font-medium">{c.name}</span>
@@ -226,7 +233,16 @@ function AlertDialog({ open, onClose, catalog }: { open: boolean; onClose: () =>
     setBusy(false);
   };
   return (
-    <Dialog open={open} onClose={onClose} title="New job alert" footer={<Button busy={busy} onClick={create}>Create alert</Button>}>
+    <Dialog
+      open={open}
+      onClose={onClose}
+      title="New job alert"
+      footer={
+        <Button busy={busy} onClick={create}>
+          Create alert
+        </Button>
+      }
+    >
       <div className="space-y-4">
         <Field label="Role">
           {(ids) => (
@@ -335,17 +351,12 @@ function Alerts() {
 }
 
 function BookmarksContent() {
-  const tab = useSearchParams().get("tab") ?? "jobs";
+  const wanted = useSearchParams().get("tab");
+  const tab = TABS.find((t) => t.key === wanted)?.key ?? "jobs";
   return (
     <>
-      <PageHeader title="Bookmarks" />
-      <nav aria-label="Bookmarks" className="border-line mb-6 flex gap-1 overflow-x-auto border-b">
-        {TABS.map((t) => (
-          <Link key={t.key} href={`/bookmarks?tab=${t.key}`} aria-current={tab === t.key ? "page" : undefined} className={clsx("-mb-px min-h-11 border-b-2 px-4 py-2.5 font-medium whitespace-nowrap", tab === t.key ? "border-solar" : "text-muted hover:text-soft border-transparent")}>
-            {t.label}
-          </Link>
-        ))}
-      </nav>
+      <PageHeader title="Bookmarks" lead="Jobs and companies you keep, what you applied to, and alerts for new matches." />
+      <Tabs label="Bookmarks" current={tab} items={TABS.map((t) => ({ ...t, href: `/bookmarks?tab=${t.key}` }))} />
       {tab === "companies" ? <SavedCompanies /> : tab === "applications" ? <Applications /> : tab === "alerts" ? <Alerts /> : <SavedJobs />}
     </>
   );

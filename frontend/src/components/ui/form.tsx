@@ -69,7 +69,10 @@ export function Chips<T extends string | number>({ label, options, value, onChan
             type="button"
             aria-pressed={on}
             onClick={() => onChange(multiple ? (on ? value.filter((v) => v !== option.value) : [...value, option.value]) : [option.value])}
-            className={clsx("min-h-11 rounded-full border px-4 text-sm font-medium transition sm:min-h-10", on ? "border-solar/70 bg-solar/15 text-solar" : "border-line text-muted hover:border-violet/60 hover:text-soft")}
+            className={clsx(
+              "press min-h-11 rounded-full border px-4 text-sm font-medium transition duration-200 sm:min-h-10",
+              on ? "border-solar/80 bg-solar/15 text-solar scale-[1.04] shadow-[0_0_20px_-4px_var(--color-molten)]" : "border-line text-muted hover:border-violet/70 hover:text-soft hover:-translate-y-0.5",
+            )}
           >
             {option.label}
           </button>

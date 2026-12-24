@@ -20,7 +20,7 @@ from app.integrations.job_sources.base import (
     parse_datetime,
     safe_url,
 )
-from app.modules.jobs.text import html_to_text, plain_to_text
+from app.modules.jobs.text import best_text, html_to_text, plain_to_text
 
 
 def _arrangement(value: str | None, *texts: str) -> str:
@@ -143,7 +143,7 @@ class Ashby(JobProvider):
         job = RawJob(
             external_id=str(item["id"]),
             title=str(item["title"]).strip(),
-            description=html_to_text(str(item.get("descriptionHtml") or "")) or plain_to_text(str(item.get("descriptionPlain") or "")),
+            description=best_text(str(item.get("descriptionHtml") or ""), str(item.get("descriptionPlain") or "")),
             location_text="; ".join(p for p in places if p),
             arrangement="remote" if item.get("isRemote") else _arrangement(item.get("workplaceType"), str(item.get("location") or "")),
             employment_type=self._types.get(str(item.get("employmentType")), str(item.get("employmentType") or "")),

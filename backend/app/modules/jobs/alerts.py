@@ -1,13 +1,17 @@
 """Checks saved alerts against newly retrieved listings and creates in-app notifications."""
 
+import logging
+
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
 from app.data.places import covers
 from app.db.base import utcnow
 from app.db.models import JobAlert, JobListing, MatchResult, Notification
+from app.modules.jobs.ingest import still_open
 from app.modules.matching.service import ensure_matches
 
+logger = logging.getLogger(__name__)
 MAX_PER_ALERT = 10
 
 
@@ -38,26 +42,38 @@ def notify(db: Session, user_id: str, kind: str, title: str, body: str, link: st
 def run_alerts(db: Session) -> int:
     """Only listings first seen since the last check, still open, not duplicates and not demonstration data."""
     sent = 0
-    for alert in db.scalars(select(JobAlert).where(JobAlert.enabled.is_(True))).all():
-        now = utcnow()
-        jobs = db.scalars(
-            select(JobListing)
-            .where(JobListing.first_seen_at > alert.checked_at, JobListing.expired_at.is_(None), JobListing.duplicate_of_id.is_(None), JobListing.is_demo.is_(False))
-            .options(selectinload(JobListing.requirements), selectinload(JobListing.places))
-            .order_by(JobListing.first_seen_at.desc())
-        ).all()
-        if jobs:
-            ensure_matches(db, alert.user_id)
-        count = 0
-        for job in jobs:
-            if count >= MAX_PER_ALERT:
-                break
-            result = db.get(MatchResult, (alert.user_id, job.id))
-            if result is None or result.score < alert.min_score or not matches_filters(job, alert.filters):
-                continue
-            if notify(db, alert.user_id, "job", f"{job.title} at {job.company.name}", f"New listing for your alert '{alert.name}'. Compatibility {result.score} percent.", f"/jobs/{job.id}", f"job:{job.id}"):
-                count += 1
-        alert.checked_at = now
-        sent += count
-        db.commit()
+    for alert_id in db.scalars(select(JobAlert.id).where(JobAlert.enabled.is_(True))).all():
+        try:
+            sent += _run_alert(db, alert_id)
+        except Exception:  # one broken alert must not silence everybody else's
+            db.rollback()
+            logger.exception("alert failed", extra={"alert": alert_id})
     return sent
+
+
+def _run_alert(db: Session, alert_id: str) -> int:
+    alert = db.get(JobAlert, alert_id)
+    if alert is None:
+        return 0
+    now = utcnow()
+    jobs = db.scalars(
+        select(JobListing)
+        .where(JobListing.first_seen_at > alert.checked_at, still_open(), JobListing.is_demo.is_(False))
+        .options(selectinload(JobListing.requirements), selectinload(JobListing.places))
+    ).all()
+    if jobs:
+        ensure_matches(db, alert.user_id)
+    fitting = []
+    for job in jobs:
+        result = db.get(MatchResult, (alert.user_id, job.id))
+        if result is not None and result.score >= alert.min_score and matches_filters(job, alert.filters):
+            fitting.append((result.score, job))
+    fitting.sort(key=lambda pair: (-pair[0], pair[1].title))
+    count = 0
+    for score, job in fitting[:MAX_PER_ALERT]:
+        count += notify(db, alert.user_id, "job", f"{job.title} at {job.company.name}", f"New listing for your alert '{alert.name}'. Compatibility {score}.", f"/jobs/{job.id}", f"job:{job.id}")
+    if (more := len(fitting) - MAX_PER_ALERT) > 0:
+        count += notify(db, alert.user_id, "job", f"{more} more new jobs fit '{alert.name}'", "The best ones are listed separately. See the rest in Career Match.", "/match", f"more:{alert.id}:{now.isoformat()}")
+    alert.checked_at = now
+    db.commit()
+    return count

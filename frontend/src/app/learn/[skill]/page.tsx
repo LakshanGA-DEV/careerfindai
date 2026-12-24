@@ -3,8 +3,10 @@
 import { ArrowLeft, BookOpen, Check, ExternalLink, FlaskConical, Hammer, ListChecks, RotateCcw, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useState, type ReactNode } from "react";
-import { Badge, Button, ErrorState, LinkButton, Loading, Neon, Panel } from "@/components/ui/basics";
+import { useRef, useState, type ReactNode } from "react";
+import { Planet } from "@/components/motion/planet";
+import { sparks } from "@/components/motion/sparks";
+import { Badge, Button, ErrorState, LinkButton, Loading, Neon, Panel, Words } from "@/components/ui/basics";
 import { Field, Input, Textarea } from "@/components/ui/form";
 import { useToast } from "@/components/ui/overlay";
 import { api, errorText } from "@/lib/api";
@@ -21,6 +23,7 @@ function Step({ lesson, kind, icon: Icon, title, minutes, children, withNotes, w
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const toast = useToast();
+  const mark = useRef<HTMLSpanElement>(null);
   const done = saved?.done ?? false;
   const update = async (value: boolean) => {
     setBusy(true);
@@ -29,7 +32,8 @@ function Step({ lesson, kind, icon: Icon, title, minutes, children, withNotes, w
       const { plan } = await api<{ plan: Plan | null }>(`/lessons/${lesson.skill}/${kind}`, { method: "PUT", body: { done: value, notes, link: link.trim() } });
       if (plan) setData("/curriculum", plan);
       await refresh(`/lessons/${lesson.skill}`, "/dashboard", "/planner", "/progress");
-      toast(value ? "Step done. Nice work." : "Saved.");
+      if (value) sparks(mark.current, 40);
+      toast(value ? "Step done. Nice work." : "Marked as not done.");
     } catch (e) {
       setError(errorText(e));
     }
@@ -38,7 +42,12 @@ function Step({ lesson, kind, icon: Icon, title, minutes, children, withNotes, w
   return (
     <Panel className={done ? "border-solar/40" : undefined}>
       <div className="flex items-start gap-4">
-        <span className={`grid size-11 shrink-0 place-items-center rounded-xl ${done ? "bg-solar text-void" : "bg-violet/15 text-violet"}`}>{done ? <Check className="size-6" aria-hidden /> : <Icon className="size-5.5" aria-hidden />}</span>
+        <span
+          ref={mark}
+          className={`relative z-10 grid size-12 shrink-0 place-items-center rounded-full border-2 transition duration-500 ${done ? "border-solar bg-solar text-void shadow-[0_0_28px_-2px_var(--color-molten)]" : "border-violet/60 bg-raised text-violet"}`}
+        >
+          {done ? <Check className="pop size-6" aria-hidden /> : <Icon className="size-5.5" aria-hidden />}
+        </span>
         <div className="min-w-0 flex-1">
           <h2 className="text-xl font-semibold">
             {title}
@@ -131,9 +140,12 @@ export default function LessonView() {
       <Link href="/learn" className="text-muted hover:text-soft mb-4 inline-flex min-h-9 items-center gap-2 text-sm">
         <ArrowLeft className="size-4" aria-hidden /> My plan
       </Link>
-      <header className="mb-6">
+      <header className="relative isolate mb-7 pt-3 pb-3 sm:pt-6">
+        <Planet />
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-4xl font-semibold">{lesson.name}</h1>
+          <h1 className="text-4xl font-semibold sm:text-5xl">
+            <Words text={lesson.name} />
+          </h1>
           <Badge tone={lesson.level === "None" ? "neutral" : "warn"}>{lesson.level === "None" ? "New to you" : `Your level: ${lesson.level}`}</Badge>
         </div>
         {lesson.why && <p className="text-muted mt-2 max-w-2xl">{lesson.why}</p>}
@@ -160,7 +172,7 @@ export default function LessonView() {
               <p>We have not written a full lesson for this topic yet. Start with the official resource below and note the three ideas you would explain to a friend.</p>
             )}
             {lesson.resources.map((r) => (
-              <a key={r.url} href={r.url} target="_blank" rel="noreferrer" className="border-line hover:border-violet/60 flex items-center gap-3 rounded-xl border p-3.5">
+              <a key={r.url} href={r.url} target="_blank" rel="noreferrer" className="border-line hover:border-violet/60 group flex items-center gap-3 rounded-xl border p-3.5 transition hover:translate-x-1">
                 <span className="min-w-0 flex-1">
                   <span className="block font-medium">{r.title}</span>
                   <span className="text-muted block text-sm">
@@ -179,7 +191,7 @@ export default function LessonView() {
               <p>{lesson.project}</p>
               <p className="text-muted text-[15px]">
                 When it is ready, add it to{" "}
-                <Link href="/profile" className="text-solar hover:underline">
+                <Link href="/profile" className="text-solar underline decoration-solar/45 underline-offset-3 transition hover:decoration-solar">
                   your profile
                 </Link>{" "}
                 so it counts as evidence.
@@ -187,7 +199,7 @@ export default function LessonView() {
             </Step>
           )}
           {lesson.has_check ? (
-            <Neon tone={passed ? "solar" : "coral"} className="flex flex-wrap items-center gap-5 p-6">
+            <Neon tone={passed ? "solar" : "coral"} className="neon-live flex flex-wrap items-center gap-5 p-6">
               <ListChecks className="text-solar size-10" aria-hidden />
               <div className="min-w-56 flex-1">
                 <h2 className="text-xl font-semibold">Check your knowledge</h2>

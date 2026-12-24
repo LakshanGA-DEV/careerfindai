@@ -54,7 +54,7 @@ export function QuickStartForm({ me, catalog }: { me: Me | null; catalog: Catalo
     }
   };
   return (
-    <Neon className="relative p-5 sm:p-7">
+    <Neon className="neon-live relative p-5 sm:p-7">
       <form
         noValidate
         onSubmit={(e) => {
@@ -69,7 +69,7 @@ export function QuickStartForm({ me, catalog }: { me: Me | null; catalog: Catalo
             <p className="text-muted">We will find the right companies, skills and learning path for your goal.</p>
           </div>
         </div>
-        <div className="grid items-start gap-4 md:grid-cols-2 xl:grid-cols-[1fr_0.8fr_1.7fr_auto]">
+        <div className="grid items-start gap-4 md:grid-cols-2 xl:grid-cols-[1.25fr_0.85fr_1.5fr_auto]">
           <Field label="Target role" error={errors.role}>
             {(ids) => (
               <Select {...ids} value={draft.role} onChange={(e) => set({ role: e.target.value })}>

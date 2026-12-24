@@ -1,5 +1,6 @@
 import io
 import zipfile
+from datetime import timedelta
 from pathlib import Path
 
 import httpx
@@ -8,7 +9,9 @@ from docx import Document
 from pypdf import PdfWriter
 from sqlalchemy import func, select
 
+from app import cli
 from app.core.config import get_settings
+from app.db.base import utcnow
 from app.db.models import (
     AuthSession,
     CandidateSkill,
@@ -582,3 +585,52 @@ def test_removed_learning_pages_are_hidden(client, monkeypatch):
     quick_start(client)
     assert client.get(f"{V1}/lessons/spring").json()["resources"] == []
     assert client.get(f"{V1}/lessons/distributed-systems").json()["resources"]  # one failed request does not hide a page
+
+
+def test_jobs_past_their_closing_date_are_not_offered(synced, member):
+    before = member.get(f"{V1}/matches", params={"everywhere": True, "all_roles": True}).json()
+    job = synced.get(JobListing, before["items"][0]["job"]["id"])
+    job.deadline_at = utcnow() - timedelta(hours=1)
+    synced.commit()
+    assert job.id not in {i["job"]["id"] for i in member.get(f"{V1}/matches", params={"everywhere": True, "all_roles": True}).json()["items"]}
+    assert job.id not in {j["id"] for j in member.get(f"{V1}/jobs").json()["items"]}
+    assert member.get(f"{V1}/jobs/{job.id}").json()["freshness"] == "expired"  # saved links keep working
+
+
+def test_a_busy_alert_sends_the_best_and_counts_the_rest(db, providers, member, monkeypatch):
+    from app.modules.jobs import alerts
+    from app.modules.jobs.ingest import sync_source
+
+    monkeypatch.setattr(alerts, "MAX_PER_ALERT", 1)
+    member.post(f"{V1}/alerts", json={"name": "Everything", "min_score": 0})
+    sync_source(db, db.scalar(select(JobSource).where(JobSource.company.has(slug="razorpay"))), providers.client())
+    alerts.run_alerts(db)
+    titles = [n["title"] for n in member.get(f"{V1}/notifications").json()["items"]]
+    assert len(titles) == 2 and any(t.startswith("2 more new jobs") for t in titles), titles
+
+
+def test_saving_twice_at_the_same_moment_is_not_a_server_error():
+    import asyncio
+
+    from sqlalchemy.exc import IntegrityError
+
+    from app.main import already_there
+
+    assert asyncio.run(already_there(None, IntegrityError("", {}, Exception()))).status_code == 409
+
+
+def test_a_lost_password_can_be_reset_on_the_server(member, capsys):
+    assert cli.reset_password("nobody@example.com") == 1
+    assert cli.reset_password("asha@example.com") == 0
+    password = capsys.readouterr().out.split("asha@example.com: ")[1].split()[0]
+    assert member.get("/api/v1/profile").status_code == 401, "older sessions end"
+    assert member.post("/api/v1/auth/login", json={"email": "asha@example.com", "password": "violet-harbor-42"}).status_code == 401
+    assert member.post("/api/v1/auth/login", json={"email": "asha@example.com", "password": password}).status_code == 200
+
+
+def test_values_the_database_refuses_are_explained(member):
+    """PostgreSQL refuses NUL in text, SQLite accepts it. Neither may end in a server error."""
+    assert member.get("/api/v1/jobs", params={"q": "a\x00b"}).status_code in (200, 422)
+    project = {"title": "a\x00b", "description": "x", "kind": "academic", "skills": ["python"]}
+    assert member.post("/api/v1/profile/projects", json=project).status_code in (200, 201, 422)
+    assert member.get("/api/v1/profile").status_code == 200

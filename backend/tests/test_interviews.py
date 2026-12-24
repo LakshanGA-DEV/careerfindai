@@ -1,8 +1,13 @@
+import copy
+import re
+
 import pytest
 
 from app.data.coding_problems import PROBLEMS
 from app.data.interview_bank import ALL_QUESTIONS
+from app.data.skills import SKILL_BY_KEY
 from app.modules.interviews.evaluate import (
+    as_written,
     evaluate_behavioural,
     evaluate_coding,
     evaluate_knowledge,
@@ -188,3 +193,39 @@ def test_other_stages_start(member, mode, stage):
 
 def test_labels_keep_acronyms_inside_a_sentence():
     assert [mid_sentence(x) for x in ("INNER keeps only matches", "Constant time", "SQL joins")] == ["INNER keeps only matches", "constant time", "SQL joins"]
+
+
+@pytest.mark.parametrize("problem", PROBLEMS, ids=lambda p: p.key)
+def test_every_model_solution_passes_its_own_tests(problem):
+    scope: dict = {}
+    exec(problem.solution, scope)  # our own catalogue, never a visitor's code
+    for given, expected in (*problem.examples, *problem.tests):
+        assert scope[problem.function](*copy.deepcopy(given)) == expected
+    assert problem.function in problem.starter and problem.skill in SKILL_BY_KEY
+    explanation = problem.approach.lower()
+    assert re.search(problem.time, explanation), "the model explanation names its own time cost"
+
+
+def test_starters_do_not_pass_by_accident():
+    for problem in PROBLEMS:
+        scope: dict = {}
+        exec(problem.starter, scope)
+        assert any(scope[problem.function](*copy.deepcopy(given)) != expected for given, expected in problem.tests), problem.key
+
+
+def _as_spoken(text: str) -> str:
+    """What a speech recogniser would write: no punctuation, no capitals, "o n" for O(n)."""
+    return re.sub(r"\s+", " ", re.sub(r"[(),;:\"`]|\.(?=\s|$)", " ", text)).lower().strip()
+
+
+def test_a_spoken_answer_is_worth_as_much_as_the_written_one():
+    for key, question in ALL_QUESTIONS.items():
+        if question.points and question.model:
+            rubric = {"points": [{"label": n, "pattern": p} for n, p in question.points], "traps": [{"pattern": p, "correction": c} for p, c in question.traps]}
+            written, spoken = (evaluate_knowledge(text, rubric)["score"] for text in (question.model, _as_spoken(question.model)))
+            assert written - spoken <= 5, key
+
+
+@pytest.mark.parametrize("said,written", [("it is o of n", "o(n)"), ("big O of n log n time", "o(n log n)"), ("Oh of one", "o(1)"), ("o of n squared", "o(n^2)"), ("so one of them", "so one of them")])
+def test_spoken_costs(said, written):
+    assert written in as_written(said)

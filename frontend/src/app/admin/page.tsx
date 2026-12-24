@@ -24,7 +24,11 @@ function Table({ rows, columns, action }: { rows: Row[]; columns: [string, (row:
                 {name}
               </th>
             ))}
-            {action && <th scope="col" className="px-2 py-2"><span className="sr-only">Actions</span></th>}
+            {action && (
+              <th scope="col" className="px-2 py-2">
+                <span className="sr-only">Actions</span>
+              </th>
+            )}
           </tr>
         </thead>
         <tbody>
@@ -163,7 +167,15 @@ function AdminContent() {
           <List
             path="/admin/sources"
             columns={[
-              ["Source", (r) => <>{r.provider}<span className="text-muted block">{r.board}</span></>],
+              [
+                "Source",
+                (r) => (
+                  <>
+                    {r.provider}
+                    <span className="text-muted block">{r.board}</span>
+                  </>
+                ),
+              ],
               ["Company", (r) => r.company ?? "From the feed"],
               ["State", (r) => (!r.configured ? <Badge>Needs keys</Badge> : !r.enabled ? <Badge>Off</Badge> : r.failures ? <Badge tone="bad">Failing ({r.failures})</Badge> : r.last_success_at ? <Badge tone="good">Working</Badge> : <Badge>Waiting</Badge>)],
               ["Last success", ago("last_success_at")],
@@ -201,16 +213,39 @@ function AdminContent() {
         </Disclosure>
         <Disclosure title="Duplicate and expired listings">
           <div className="mb-4">
-            <Chips label="Kind" value={[kind]} onChange={([v]) => setKind(v ?? "duplicates")} options={[{ value: "duplicates", label: "Duplicates" }, { value: "expired", label: "Expired" }]} />
+            <Chips
+              label="Kind"
+              value={[kind]}
+              onChange={([v]) => setKind(v ?? "duplicates")}
+              options={[
+                { value: "duplicates", label: "Duplicates" },
+                { value: "expired", label: "Expired" },
+              ]}
+            />
           </div>
-          <List path={`/admin/listings?kind=${kind}`} columns={[["Title", text("title")], ["Company", text("company")], ["Source", text("source")], ["Last checked", ago("verified_at")]]} />
+          <List
+            path={`/admin/listings?kind=${kind}`}
+            columns={[
+              ["Title", text("title")],
+              ["Company", text("company")],
+              ["Source", text("source")],
+              ["Last checked", ago("verified_at")],
+            ]}
+          />
         </Disclosure>
         <Disclosure title="Learning resources">
           <List
             path="/admin/resources"
             columns={[
               ["Topic", text("skill")],
-              ["Resource", (r) => <a href={String(r.url)} target="_blank" rel="noreferrer" className="text-solar hover:underline">{r.title}</a>],
+              [
+                "Resource",
+                (r) => (
+                  <a href={String(r.url)} target="_blank" rel="noreferrer" className="text-solar underline decoration-solar/45 underline-offset-3 transition hover:decoration-solar">
+                    {r.title}
+                  </a>
+                ),
+              ],
               ["Link check", (r) => (r.status ? `${r.status}, ${timeAgo(r.checked_at as string)}` : "Not checked")],
               ["Shown", (r) => (r.active ? "Yes" : "No")],
             ]}
@@ -224,11 +259,38 @@ function AdminContent() {
         <Disclosure title="Language model calls">
           <List
             path="/admin/model-calls"
-            columns={[["When", ago("created_at")], ["Task", text("task")], ["Model", (r) => <>{r.model}{r.is_fallback && " (fallback)"}</>], ["Result", (r) => <Badge tone={r.status === "ok" ? "good" : "bad"}>{r.status}</Badge>], ["Try", text("attempt")], ["Tokens", (r) => `${r.input_tokens} in, ${r.output_tokens} out`], ["Cost", (r) => `$${Number(r.estimated_cost_usd).toFixed(4)}`], ["Time", (r) => `${r.latency_ms} ms`], ["Problem", text("error")]]}
+            columns={[
+              ["When", ago("created_at")],
+              ["Task", text("task")],
+              [
+                "Model",
+                (r) => (
+                  <>
+                    {r.model}
+                    {r.is_fallback && " (fallback)"}
+                  </>
+                ),
+              ],
+              ["Result", (r) => <Badge tone={r.status === "ok" ? "good" : "bad"}>{r.status}</Badge>],
+              ["Try", text("attempt")],
+              ["Tokens", (r) => `${r.input_tokens} in, ${r.output_tokens} out`],
+              ["Cost", (r) => `$${Number(r.estimated_cost_usd).toFixed(4)}`],
+              ["Time", (r) => `${r.latency_ms} ms`],
+              ["Problem", text("error")],
+            ]}
           />
         </Disclosure>
         <Disclosure title="System errors">
-          <List path="/admin/errors" columns={[["When", ago("at")], ["Where", text("location")], ["Kind", text("kind")], ["Detail", text("detail")], ["Request", text("request_id")]]} />
+          <List
+            path="/admin/errors"
+            columns={[
+              ["When", ago("at")],
+              ["Where", text("location")],
+              ["Kind", text("kind")],
+              ["Detail", text("detail")],
+              ["Request", text("request_id")],
+            ]}
+          />
         </Disclosure>
         <Disclosure title="Product use this week" hint="Counts only">
           <ul className="grid gap-x-8 gap-y-1.5 sm:grid-cols-2">

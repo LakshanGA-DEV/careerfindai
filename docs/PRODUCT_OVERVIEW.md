@@ -29,3 +29,10 @@ It connects five things that usually live in separate tools: real vacancies, an 
 - Only three questions before the first result. Resume, GitHub and preferences are optional and come later.
 - The interview view hides navigation, so there is nothing to look at except the question.
 - Every page works on a phone, with a keyboard and with a screen reader.
+- `Ctrl K` or `⌘ K` opens a search over pages, topics, companies and jobs.
+
+## Motion
+
+The ring around the logo sets the theme: a sky that answers to scrolling, a planet for every page, and light that slides to whatever you choose. Numbers count up and charts draw themselves when you reach them, and sparks appear only for something you did, such as finishing a step.
+
+Motion never delays a click and never carries information on its own. *Animations* in the menu switches it off, and the device setting for less motion is followed from the start.

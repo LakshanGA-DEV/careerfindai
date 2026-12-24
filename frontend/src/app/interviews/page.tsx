@@ -2,12 +2,13 @@
 
 import clsx from "clsx";
 import { ArrowRight, CodeXml, MessagesSquare, Mic, Presentation, UsersRound, type LucideIcon } from "lucide-react";
+import { motion } from "motion/react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import art from "../../../public/art/interviewer.webp";
-import { Button, Disclosure, ErrorState, LinkButton, Loading, Neon, PageHeader, Panel } from "@/components/ui/basics";
+import { Button, Disclosure, ErrorState, LinkButton, Loading, Neon, PageHeader, Panel, Ring } from "@/components/ui/basics";
 import { Chips, Field, Select } from "@/components/ui/form";
 import { Private } from "@/features/private";
 import { api, errorText } from "@/lib/api";
@@ -59,7 +60,7 @@ function SetupForm({ setup, catalog }: { setup: Setup; catalog: Catalog }) {
     }
   };
   return (
-    <Neon tone="violet" className="overflow-hidden">
+    <Neon className="neon-live overflow-hidden">
       <div className="grid lg:grid-cols-[1fr_20rem]">
         <div className="p-5 sm:p-7">
           <h2 className="text-2xl font-semibold">{job ? `Practise for ${job.title}` : company ? `Practise for ${companies?.find((c) => c.slug === company)?.name ?? "this company"}` : "Choose a practice interview"}</h2>
@@ -67,10 +68,24 @@ function SetupForm({ setup, catalog }: { setup: Setup; catalog: Catalog }) {
             <legend className="sr-only">Interview type</legend>
             <div className="grid gap-3 sm:grid-cols-2">
               {MODES.map((m) => (
-                <label key={m.key} className={clsx("has-focus-visible:outline-solar flex cursor-pointer gap-3.5 rounded-2xl border p-4 transition has-focus-visible:outline-2", mode === m.key ? "border-solar bg-solar/10" : "border-line hover:border-violet/60")}>
+                <label
+                  key={m.key}
+                  className={clsx(
+                    "press group has-focus-visible:outline-solar relative flex cursor-pointer gap-3.5 rounded-2xl border p-4 transition duration-300 has-focus-visible:outline-2 hover:-translate-y-0.5",
+                    mode === m.key ? "border-transparent" : "border-line hover:border-violet/60",
+                  )}
+                >
                   <input type="radio" name="mode" className="sr-only" checked={mode === m.key} onChange={() => setMode(m.key)} />
-                  <m.icon className={clsx("mt-0.5 size-6 shrink-0", mode === m.key ? "text-solar" : "text-violet")} aria-hidden />
-                  <span>
+                  {mode === m.key && (
+                    <motion.span
+                      layoutId="interview-mode"
+                      transition={{ type: "spring", stiffness: 320, damping: 30 }}
+                      className="border-solar from-solar/20 to-infrared/12 absolute -inset-px rounded-2xl border-[1.5px] bg-linear-to-br shadow-[0_0_36px_-8px_var(--color-molten)]"
+                      aria-hidden
+                    />
+                  )}
+                  <m.icon className={clsx("relative mt-0.5 size-7 shrink-0 transition duration-500 group-hover:scale-110 group-hover:-rotate-6", mode === m.key ? "text-solar drop-shadow-[0_0_10px_var(--color-molten)]" : "text-violet")} aria-hidden />
+                  <span className="relative">
                     <span className="block font-semibold">{m.name}</span>
                     <span className="text-muted block text-sm">{m.text}</span>
                   </span>
@@ -78,7 +93,12 @@ function SetupForm({ setup, catalog }: { setup: Setup; catalog: Catalog }) {
               ))}
             </div>
           </fieldset>
-          {mode === "technical" && focusName && <p className="text-muted mt-4 text-[15px]">It starts with {focusName}{params.get("focus") ? "." : ", because your recent results show it needs practice."}</p>}
+          {mode === "technical" && focusName && (
+            <p className="text-muted mt-4 text-[15px]">
+              It starts with {focusName}
+              {params.get("focus") ? "." : ", because your recent results show it needs practice."}
+            </p>
+          )}
           <div className="mt-5">
             <Disclosure title="Options" hint={`${minutes} minutes`}>
               <div className="grid gap-4 sm:grid-cols-2">
@@ -111,7 +131,16 @@ function SetupForm({ setup, catalog }: { setup: Setup; catalog: Catalog }) {
                 )}
                 <div>
                   <p className="mb-1.5 text-sm font-medium">Difficulty</p>
-                  <Chips label="Difficulty" value={[difficulty]} onChange={([v]) => setDifficulty(v ?? 1)} options={[{ value: 1, label: "Entry" }, { value: 2, label: "Mid" }, { value: 3, label: "Senior" }]} />
+                  <Chips
+                    label="Difficulty"
+                    value={[difficulty]}
+                    onChange={([v]) => setDifficulty(v ?? 1)}
+                    options={[
+                      { value: 1, label: "Entry" },
+                      { value: 2, label: "Mid" },
+                      { value: 3, label: "Senior" },
+                    ]}
+                  />
                 </div>
                 <div>
                   <p className="mb-1.5 text-sm font-medium">Length in minutes</p>
@@ -122,14 +151,20 @@ function SetupForm({ setup, catalog }: { setup: Setup; catalog: Catalog }) {
           </div>
           {error && (
             <p role="alert" className="mt-4 text-[#ff8fa3]">
-              {error} {mode === "project" && <Link href="/profile" className="text-solar underline">Open my profile</Link>}
+              {error}{" "}
+              {mode === "project" && (
+                <Link href="/profile" className="text-solar underline">
+                  Open my profile
+                </Link>
+              )}
             </p>
           )}
           <Button size="lg" busy={busy} className="mt-6" onClick={start}>
             Start interview <ArrowRight className="size-5" aria-hidden />
           </Button>
           <p className="text-muted mt-4 text-sm">
-            Text only for now, because no speech service is connected. Feedback comes after the session{setup.review === "rubric" ? " from a fixed rubric" : ", with help from a language model"}. Questions are practice material, not ones an employer shared.
+            Type your answers or speak them, where your browser can turn speech into text. Feedback comes after the session{setup.review === "rubric" ? " from a fixed rubric" : ", with help from a language model"}. Questions are practice material, not ones an
+            employer shared.
           </p>
         </div>
         <div className="relative hidden lg:block">
@@ -166,7 +201,7 @@ function InterviewsContent() {
           <ul className="divide-line/60 mt-2 divide-y">
             {finished.map((h) => (
               <li key={h.id}>
-                <Link href={`/interviews/${h.id}/report`} className="hover:bg-raised/60 -mx-2 flex items-center gap-4 rounded-xl px-2 py-3">
+                <Link href={`/interviews/${h.id}/report`} className="hover:from-infrared/20 -mx-2 flex items-center gap-4 rounded-xl from-transparent to-transparent px-2 py-3 transition-[padding] duration-300 hover:bg-linear-to-r hover:pl-4">
                   <span className="min-w-0 flex-1">
                     <span className="block font-medium">
                       {h.mode_name}, {h.job?.title ?? h.role}
@@ -176,7 +211,7 @@ function InterviewsContent() {
                       {timeAgo(h.finished_at)}
                     </span>
                   </span>
-                  <span className="font-display text-xl font-semibold">{h.score}</span>
+                  {h.score !== null && <Ring value={h.score} size={48} label="Practice score" />}
                 </Link>
               </li>
             ))}

@@ -36,6 +36,54 @@ STAR = {
 }
 
 
+# Everyday small words. Real sentences are full of them, and lists of keywords are not.
+_SMALL_WORDS = frozenset(
+    "a an the and or but if when while so because that which who this these those it its is are was were be been being am i my me we our you your they their he she "
+    "to of in on at by for from with without into over under as than then not no do does did done have has had can could will would should may might must "
+    "there here what how why where each every any all some more most less one two only also just such same other another instead after before until still very".split()
+)
+# "never use X", "no need to check X", "X does not help": the idea is named, but turned down.
+_DENIAL = re.compile(
+    r"\b(never|no need (to|for)|not (need|have|want|necessary|worth)( to)?|(do|does|did|would|should|can|could|is|are|was)(n't| not)|cannot|useless|pointless|waste of)\b(?:\W+\w+){0,3}\W*$", re.I
+)
+_DENIED_AFTER = re.compile(r"^\W*(?:\w+\W+){0,2}?(never (help|work|matter)s?|(is|are) (useless|pointless|not (needed|necessary|useful))|(do|does)(n't| not) (help|matter|work|prevent))\b", re.I)
+
+
+_NEGATIVE_IDEA = re.compile(r"\b(no|not|never|without|avoid|n't)\b")
+
+
+_COSTS = {"1": "1", "one": "1", "constant": "1", "n": "n", "m": "m", "log n": "log n", "n log n": "n log n", "n squared": "n^2", "n square": "n^2", "n plus m": "n + m", "n + m": "n + m", "n times m": "n * m"}
+_SPOKEN_COST = re.compile(r"\b(?:big[ -]?)?o(?:h)? (?:of )?(" + "|".join(sorted(_COSTS, key=len, reverse=True)).replace("+", r"\+") + r")\b")
+
+
+def as_written(text: str) -> str:
+    """Lower case, with spoken costs as they are written: "big o of n squared" becomes "o(n^2)"."""
+    return _SPOKEN_COST.sub(lambda m: f"o({_COSTS[m.group(1)]})", text.lower())
+
+
+def prose(text: str) -> float:
+    """1 for ordinary sentences, close to 0 for a list of terms."""
+    words = re.findall(r"[a-z']+", text.lower())
+    if len(words) < 4:
+        return 0.5 if words else 0.0
+    share = sum(w in _SMALL_WORDS or "'" in w for w in words) / len(words)
+    return max(0.15, min(1.0, (share - 0.06) / 0.16))
+
+
+def mentions(label: str, pattern: str, text: str) -> tuple[bool, bool]:
+    """Whether the idea is stated, and whether it is named only to turn it down."""
+    denied = False
+    if _NEGATIVE_IDEA.search(f"{label.lower()} {pattern}"):
+        return bool(re.search(pattern, text, re.S)), False  # the idea itself is a "do not"
+    for match in re.finditer(pattern, text, re.S):
+        start = max(text.rfind(mark, 0, match.start()) for mark in ".!?;,\n") + 1
+        if _DENIAL.search(text[start : match.start()]) or _DENIED_AFTER.search(text[match.end() : match.end() + 50]):
+            denied = True
+        else:
+            return True, False
+    return False, denied
+
+
 def mid_sentence(label: str) -> str:
     """Lower the first letter, but leave acronyms such as SQL or INNER alone."""
     return label if label[1:2].isupper() else label[:1].lower() + label[1:]
@@ -78,20 +126,29 @@ def _overall(kind: str, dimensions: dict[str, int]) -> int:
 
 def evaluate_knowledge(answer: str, rubric: dict) -> dict:
     text = answer.strip()
-    lowered = text.lower()
+    lowered = as_written(text)
     points = rubric.get("points", [])
-    hits = [p["label"] for p in points if re.search(p["pattern"], lowered, re.S)]
-    missing = [p["label"] for p in points if p["label"] not in hits]
+    checked = [(p["label"], *mentions(p["label"], p["pattern"], lowered)) for p in points]
+    hits = [label for label, stated, _ in checked if stated]
+    denied = [label for label, _, turned_down in checked if turned_down]
+    missing = [label for label, stated, turned_down in checked if not stated and not turned_down]
     incorrect = [t["correction"] for t in rubric.get("traps", []) if re.search(t["pattern"], lowered, re.S)]
+    incorrect += [f"You seem to argue against this idea, which belongs in the answer: {mid_sentence(label)}." for label in denied]
     words = _words(text)
     coverage = len(hits) / len(points) if points else 0
     # Naming key terms without explaining them is not a full answer.
     substance = min(1.0, words / (9 * max(1, len(hits)))) if hits else 0
-    correctness = max(0, round(100 * coverage * (0.4 + 0.6 * substance)) - 20 * len(incorrect))
+    flow = prose(text)
+    correctness = max(0, round(100 * coverage * (0.4 + 0.6 * substance) * flow) - 20 * len(incorrect))
+    # Clear talk about something else is not an answer, so the other parts follow how much of it is on the subject.
+    on_topic = (0.2 + 0.8 * min(1.0, coverage / 0.4)) * flow * (0.6 if incorrect and correctness < 30 else 1)
     reasons = len(_REASONING.findall(text))
-    reasoning = min(100, round(25 * coverage + 30 * min(reasons, 2.5)))
-    practical = min(100, 25 * bool(hits) + 45 * bool(_EXAMPLE.search(text)) + 15 * bool(_NUMBER.search(text)) + round(15 * coverage))
+    reasoning = round(min(100, 25 * coverage + 30 * min(reasons, 2.5)) * on_topic)
+    practical = round(min(100, 25 * bool(hits) + 45 * bool(_EXAMPLE.search(text)) + 15 * bool(_NUMBER.search(text)) + 15 * coverage) * on_topic)
     communication, notes = _communication(text)
+    communication = round(communication * on_topic)
+    if words >= 5 and flow < 0.6:
+        notes.insert(0, "Turn the key words into sentences that say how the ideas are connected.")
     dimensions = {"correctness": correctness, "reasoning": reasoning, "communication": communication, "practical": practical}
     strengths = [f"You covered: {mid_sentence(label)}." for label in hits[:4]]
     if reasons >= 2:
@@ -120,6 +177,8 @@ def evaluate_behavioural(answer: str, rubric: dict) -> dict:
     relevance = min(100, round(100 * substance * (0.6 if team_only else 1)))
     practical = min(100, (45 if first_person else 0) + 30 * bool(_NUMBER.search(text)) + (25 if "Result" in hits or rubric.get("points") else 0)) if words else 0
     communication, notes = _communication(text, 70, 320)
+    if words and (flow := prose(text)) < 1:
+        structure, relevance, practical, communication = (round(value * flow) for value in (structure, relevance, practical, communication))
     dimensions = {"structure": structure, "relevance": relevance, "practical": practical, "communication": communication}
     strengths = [f"Clear {mid_sentence(name)}." for name in hits] if words else []
     improvements = list(notes)
@@ -133,7 +192,7 @@ def evaluate_behavioural(answer: str, rubric: dict) -> dict:
 
 def evaluate_coding(answer: str, code: str, tests: dict | None, rubric: dict) -> dict:
     """Score from browser test results, or from the code's presence alone when it was never run."""
-    lowered = answer.lower()
+    lowered = as_written(answer)
     ran = bool(tests and tests.get("total"))
     passed, total = (tests["passed"], tests["total"]) if ran else (0, 0)
     correctness = round(100 * passed / total) if ran else (25 if _words(code) > 12 else 0)

@@ -3,6 +3,7 @@
     python -m app.cli migrate              create or upgrade the database and load the catalogue
     python -m app.cli sync                 synchronise every due source now
     python -m app.cli make-admin EMAIL     give an existing account the admin role
+    python -m app.cli reset-password EMAIL set a new random password for someone who lost theirs
     python -m app.cli check-links          check every learning resource and careers page
 """
 
@@ -13,11 +14,12 @@ from concurrent.futures import ThreadPoolExecutor
 import httpx
 from alembic import command
 from alembic.config import Config
-from sqlalchemy import select
+from sqlalchemy import delete, select
 
 from app.core.config import BACKEND_ROOT, get_settings
+from app.core.security import hash_password, new_token
 from app.db.base import utcnow
-from app.db.models import Company, JobSyncRun, LearningResource, User
+from app.db.models import AuthSession, Company, JobSyncRun, LearningResource, User
 from app.db.session import SessionLocal
 from app.seed import seed
 
@@ -50,6 +52,21 @@ def make_admin(email: str) -> int:
         user.role = "admin"
         db.commit()
     print(f"{email} is now an administrator.")
+    return 0
+
+
+def reset_password(email: str) -> int:
+    """There is no mail service, so whoever runs the site hands over a one-time password. Every session ends."""
+    with SessionLocal() as db:
+        user = db.scalar(select(User).where(User.email == email.lower()))
+        if user is None:
+            print("No account uses that email.")
+            return 1
+        password = new_token()[:16]
+        user.password_hash = hash_password(password)
+        db.execute(delete(AuthSession).where(AuthSession.user_id == user.id))
+        db.commit()
+    print(f"New password for {email}: {password}\nSign in with it, then choose your own under Settings.")
     return 0
 
 
@@ -96,6 +113,7 @@ def main() -> int:
     commands.add_parser("sync")
     commands.add_parser("check-links")
     commands.add_parser("make-admin").add_argument("email")
+    commands.add_parser("reset-password").add_argument("email")
     args = parser.parse_args()
     if args.command == "migrate":
         migrate()
@@ -104,6 +122,8 @@ def main() -> int:
         return sync()
     if args.command == "check-links":
         return check_links()
+    if args.command == "reset-password":
+        return reset_password(args.email)
     return make_admin(args.email)
 
 

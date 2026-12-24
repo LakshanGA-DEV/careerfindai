@@ -8,7 +8,7 @@
 4. **Add prerequisites** that you do not have, such as Linux before Docker.
 5. **Sort into phases:** foundations, core skills, production skills, advanced topics, interview preparation. A topic never comes before something it depends on.
 
-Each topic has something to understand, something to practise and something to build, with an official resource and a short check. 42 topics have lessons, and 33 have checks with 136 questions.
+Each topic has something to understand, something to practise and something to build, with an official resource and a short check. 42 topics have lessons, and 41 have checks with 283 questions. A check has six questions at different levels, and the next one leaves out the questions you just had.
 
 ## How it adapts
 
@@ -25,6 +25,8 @@ Every version says why it was made. Finished lessons are stored by lesson, so a 
 ## Weekly planner
 
 The schedule uses your study days and minutes. It splits long lessons into blocks of at most 60 minutes, adds a revision session and a practice interview each week, and leaves out days you blocked. Missed work is counted, and *Replan from today* moves it without adding it on top of the next day.
+
+*Add to my calendar* downloads the coming sessions as an `.ics` file that phones and calendar programs can import. Importing it again updates the same entries. Days follow your own time zone, not the server's.
 
 If you set a target date, the planner says whether the plan fits.
 

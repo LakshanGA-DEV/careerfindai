@@ -39,7 +39,13 @@ export default function GapsPage() {
     <>
       <PageHeader
         title="Your skill gaps"
-        lead={data.basis === "selected" ? `Compared with ${plural(data.jobs.length, "job you saved", "jobs you saved")}.` : data.jobs.length ? `Compared with your ${plural(data.jobs.length, "closest match", "closest matches")}. Save jobs to compare with the ones you want.` : "Compared with the usual foundation for your role, because no matching jobs were found yet."}
+        lead={
+          data.basis === "selected"
+            ? `Compared with ${plural(data.jobs.length, "job you saved", "jobs you saved")}.`
+            : data.jobs.length
+              ? `Compared with your ${plural(data.jobs.length, "closest match", "closest matches")}. Save jobs to compare with the ones you want.`
+              : "Compared with the usual foundation for your role, because no matching jobs were found yet."
+        }
         action={first && <LinkButton href={`/learn/${first.skill}`}>Learn {first.name} first</LinkButton>}
       />
       <div className="grid gap-5 xl:grid-cols-2">

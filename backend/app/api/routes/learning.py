@@ -1,11 +1,12 @@
 from datetime import date, timedelta
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, HTTPException, Query, Response
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import select
 
 from app.api.deps import CurrentUser, Db, limit, owned, track
+from app.core.clock import today
 from app.data.lessons import LESSONS
 from app.data.project_ideas import recommend_projects
 from app.data.quizzes import QUIZZES
@@ -26,6 +27,7 @@ from app.llm.prompts import EXPLAIN_TOPIC
 from app.llm.schemas import LessonHelp
 from app.modules.learning import estimator
 from app.modules.learning.assessments import build_check, mark_check
+from app.modules.learning.calendar import study_calendar
 from app.modules.learning.curriculum import PASS_SCORE, active_plan, adapt_plan, generate_plan, plan_view
 from app.modules.learning.gaps import analyse
 from app.modules.learning.planner import missed_tasks, rebuild_schedule
@@ -79,7 +81,7 @@ def create_plan(db: Db, user: CurrentUser) -> dict:
         raise HTTPException(400, str(error)) from error
     track(db, user.id, "plan_generated")
     db.commit()
-    rebuild_schedule(db, user.id, date.today())
+    rebuild_schedule(db, user.id, today())
     return plan_view(db, user.id, plan)
 
 
@@ -190,7 +192,7 @@ def _has_check(skill: str) -> str:
 
 @router.get("/assessments/{skill}")
 def read_check(skill: str, db: Db, user: CurrentUser) -> dict:
-    return build_check(_has_check(skill))
+    return build_check(db, user.id, _has_check(skill))
 
 
 @router.post("/assessments/{skill}", status_code=201, dependencies=[limit("check", 60, 3600)])
@@ -199,23 +201,23 @@ def submit_check(skill: str, body: CheckAnswers, db: Db, user: CurrentUser) -> d
     track(db, user.id, "assessment_taken")
     db.commit()
     before = active_plan(db, user.id)
-    name = SKILL_BY_KEY[skill].name
+    name = SKILL_BY_KEY[skill].inline
     after = adapt_plan(db, user.id, f"Your {name} check scored {attempt.score} percent.")
     changed = bool(after and before and after.id != before.id)
     if changed:
-        rebuild_schedule(db, user.id, date.today())
+        rebuild_schedule(db, user.id, today())
     return {
         "id": attempt.id, "score": attempt.score, "correct": attempt.correct, "total": attempt.total, "level": LEVELS[attempt.assessed_level],
         "passed": attempt.score >= PASS_SCORE, "answers": attempt.answers, "plan_changed": changed,
-        "message": _check_message(attempt.score, name, changed),
+        "message": _check_message(attempt.score, skill, changed),
     }
 
 
-def _check_message(score: int, name: str, changed: bool) -> str:
+def _check_message(score: int, skill: str, changed: bool) -> str:
     if score >= PASS_SCORE:
-        return f"Your {name} level is now confirmed by an assessment, and your job matches use it."
+        return f"Your {SKILL_BY_KEY[skill].inline} level is now confirmed by an assessment, and your job matches use it."
     if changed:
-        return f"{name} moved up your learning plan, with a revision step first."
+        return f"{SKILL_BY_KEY[skill].name} moved up your learning plan, with a revision step first."
     return "Read the explanations below, practise a little and try again when you are ready."
 
 
@@ -231,8 +233,8 @@ def _task_out(task: PlannerTask) -> dict:
 
 @router.get("/planner")
 def read_planner(db: Db, user: CurrentUser, start: date | None = None, days: Annotated[int, Query(ge=1, le=42)] = 7) -> dict:
-    today = date.today()
-    first = start or today - timedelta(days=today.weekday())
+    now = today()
+    first = min(max(start, now - timedelta(days=3660)), now + timedelta(days=3660)) if start else now - timedelta(days=now.weekday())
     tasks = db.scalars(select(PlannerTask).where(PlannerTask.user_id == user.id, PlannerTask.day >= first, PlannerTask.day < first + timedelta(days=days)).order_by(PlannerTask.day, PlannerTask.position)).all()
     preferences = db.get(CandidatePreferences, user.id)
     plan = active_plan(db, user.id)
@@ -240,14 +242,22 @@ def read_planner(db: Db, user: CurrentUser, start: date | None = None, days: Ann
     weekly = estimator.weekly_hours(preferences.minutes_per_day, preferences.study_days)
     weeks_left = None
     if preferences.target_date:
-        weeks_left = round((preferences.target_date - today).days / 7, 1)
+        weeks_left = round((preferences.target_date - now).days / 7, 1)
     return {
-        "today": today, "start": first, "days": days, "tasks": [_task_out(t) for t in tasks], "missed": missed_tasks(db, user.id, today), "has_plan": plan is not None,
+        "today": now, "start": first, "days": days, "tasks": [_task_out(t) for t in tasks], "missed": missed_tasks(db, user.id, now), "has_plan": plan is not None,
         "minutes_per_day": preferences.minutes_per_day, "study_days": preferences.study_days, "hours_per_week": weekly, "preferred_time": preferences.preferred_time,
         "target_date": preferences.target_date, "weeks_left": weeks_left,
         "target_note": _target_note(view, weekly, weeks_left),
         "milestones": [{"name": p["name"], "status": p["status"], "modules": [m["name"] for m in p["modules"]]} for p in view["phases"]] if view else [],
     }
+
+
+@router.get("/planner/calendar.ics", response_class=Response)
+def planner_calendar(db: Db, user: CurrentUser) -> Response:
+    """Every planned session from today on, for the person's own calendar. Importing it again updates the same entries."""
+    tasks = db.scalars(select(PlannerTask).where(PlannerTask.user_id == user.id, PlannerTask.day >= today(), PlannerTask.status == "planned").order_by(PlannerTask.day, PlannerTask.position)).all()
+    content = study_calendar(tasks, db.get(CandidatePreferences, user.id).preferred_time, utcnow())
+    return Response(content, media_type="text/calendar; charset=utf-8", headers={"Content-Disposition": 'attachment; filename="careerforge-study-plan.ics"'})
 
 
 def _target_note(view: dict | None, weekly: float, weeks_left: float | None) -> str:
@@ -266,7 +276,7 @@ def rebuild_planner(db: Db, user: CurrentUser) -> dict:
     """Schedule everything unfinished from today. Completed tasks stay where they are."""
     if active_plan(db, user.id) is None:
         raise HTTPException(400, "Create a learning plan first.")
-    return {"scheduled": rebuild_schedule(db, user.id, date.today())}
+    return {"scheduled": rebuild_schedule(db, user.id, today())}
 
 
 class TaskUpdate(BaseModel):
@@ -278,8 +288,10 @@ class TaskUpdate(BaseModel):
 def update_task(task_id: str, body: TaskUpdate, db: Db, user: CurrentUser) -> dict:
     task = owned(db.get(PlannerTask, task_id), user)
     if body.day is not None:
-        if body.day < date.today():
+        if body.day < today():
             raise HTTPException(400, "Choose today or a later day.")
+        if body.day > today() + timedelta(days=730):
+            raise HTTPException(400, "Choose a day within the next two years.")
         if task.status == "done":
             raise HTTPException(400, "Finished tasks stay on the day you did them.")
         task.day = body.day

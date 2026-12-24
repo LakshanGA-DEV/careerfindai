@@ -53,10 +53,14 @@ jobs:
 
   containers:
     runs-on: ubuntu-latest
-    env: { POSTGRES_PASSWORD: ci-only-password, DEMO_DATA: "true" }
+    env: { OPEN_BROWSER: "no", DEMO_DATA: "true" }
     steps:
       - uses: actions/checkout@v4
-      - run: docker compose up --build --detach --wait --wait-timeout 180
+      - name: Start the way a new user does
+        run: |
+          ./start.sh
+          grep -c '^POSTGRES_PASSWORD=..*' .env
+          before=$(sha256sum .env); ./start.sh; test "$before" = "$(sha256sum .env)"
       - name: The stack answers through the web app
         run: |
           curl --fail --silent http://localhost:3000/login > /dev/null

@@ -59,7 +59,7 @@ function HiringProcess({ company }: { company: CompanyDetail }) {
       {source ? (
         <p className="text-muted mt-1 text-sm">
           Published by {company.name} for: {source.applies_to}. Read on {shortDate(source.verified_at)}.{" "}
-          <a href={source.source_url} target="_blank" rel="noreferrer" className="text-solar hover:underline">
+          <a href={source.source_url} target="_blank" rel="noreferrer" className="text-solar underline decoration-solar/45 underline-offset-3 transition hover:decoration-solar">
             Official page <ExternalLink className="inline size-3.5" aria-hidden />
           </a>
         </p>

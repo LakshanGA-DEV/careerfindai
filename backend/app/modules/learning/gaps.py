@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session, selectinload
 from app.data.roles import ROLE_BY_KEY
 from app.data.skills import IMPLIED, LEVELS, RELATED_GROUPS, SKILL_BY_KEY
 from app.db.models import CandidateSkill, JobListing, MatchResult, Project, SavedJob
+from app.modules.jobs.ingest import still_open
 from app.modules.matching.engine import NEEDED_LEVEL, Candidate, SkillState
 from app.modules.matching.service import ensure_matches, load_candidate
 
@@ -33,7 +34,7 @@ def target_jobs(db: Session, user_id: str) -> tuple[list[JobListing], str]:
     selected = db.scalars(
         select(JobListing)
         .join(SavedJob, SavedJob.job_id == JobListing.id)
-        .where(SavedJob.user_id == user_id, SavedJob.is_target.is_(True), JobListing.expired_at.is_(None))
+        .where(SavedJob.user_id == user_id, SavedJob.is_target.is_(True), still_open())
         .options(*options)
     ).all()
     if selected:
@@ -42,7 +43,7 @@ def target_jobs(db: Session, user_id: str) -> tuple[list[JobListing], str]:
     base = (
         select(JobListing)
         .join(MatchResult, MatchResult.job_id == JobListing.id)
-        .where(MatchResult.user_id == user_id, MatchResult.role_fit >= 1.0, MatchResult.eligibility != "blocked", JobListing.expired_at.is_(None))
+        .where(MatchResult.user_id == user_id, MatchResult.role_fit >= 1.0, MatchResult.eligibility != "blocked", still_open())
         .order_by(MatchResult.in_region.desc(), MatchResult.score.desc())
         .limit(SHORTLIST_SIZE)
         .options(*options)
@@ -119,7 +120,7 @@ def build_report(candidate: Candidate, jobs: list[JobListing], demand: dict[str,
         if shortfall == 0:
             covered.append(row)
         elif _covered_by_alternative(item, candidate.skills):
-            row["why"] = f"An alternative you already know can satisfy this: {', '.join(SKILL_BY_KEY[k].name for k in sorted(item.alternatives) if k in candidate.skills)}."
+            row["why"] = f"An alternative you already know can satisfy this: {', '.join(SKILL_BY_KEY[k].inline for k in sorted(item.alternatives) if k in candidate.skills)}."
             optional.append(row)
         elif not item.required_in and not item.from_baseline:
             optional.append(row)
@@ -165,7 +166,7 @@ def _head_start(key: str, skills: dict[str, SkillState]) -> str:
         if key in group:
             known = next((k for k in sorted(group) if k != key and k in skills and skills[k].level >= 2), None)
             if known:
-                return f"Your {SKILL_BY_KEY[known].name} experience gives you a head start."
+                return f"Your {SKILL_BY_KEY[known].inline} experience gives you a head start."
     return ""
 
 

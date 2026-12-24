@@ -26,7 +26,9 @@ Pages with listings do not need an account, because Remotive's terms do not allo
 4. **Normalise** places, work style, dates, pay and links. Links must be `http` or `https`.
 5. **Extract** skills, required or preferred, years, visa information and pay. Each skill keeps the sentence it came from.
 6. **Remove duplicates.** The same company, title and place from two sources shows once, and the employer's own listing wins.
-7. **Close.** A listing that is no longer in a complete feed is marked expired. It is kept for people who saved it.
+7. **Close.** A listing that is no longer in a complete feed is marked expired. It is kept for people who saved it. If a board with ten or more open listings suddenly answers with none, that is believed only after the third time. A listing past its closing date is no longer recommended.
+
+When the reading rules improve, stored listings are read again at the next visit.
 
 Sources are read every 12 hours by default. After failures the pause grows from 15 minutes to a day.
 
@@ -43,7 +45,7 @@ A job page shows the source, when it was published, when it was first retrieved,
 
 ## Limits
 
-- Extraction is based on rules. On 16 hand-labelled texts it reached 0.985 precision and 0.985 recall. That is a small set, so expect some mistakes on unusual listings.
+- Extraction is based on rules. On 32 hand-labelled texts it reached 0.991 precision and 0.991 recall, told required from preferred skills in 0.982 of the cases, and read the years of experience right in 18 of 18 sentences. That is a small set, so expect some mistakes on unusual listings.
 - Only the listed boards are read. An employer without jobs here may still be hiring, and the company page links to its careers page.
 - *Live* means that the source listed the job at the last check. An employer can fill a job without closing it.
 

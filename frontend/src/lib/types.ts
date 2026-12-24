@@ -17,6 +17,7 @@ export interface Catalog {
   countries: { code: string; name: string }[];
   cities: { name: string; country: string }[];
   company_categories: { key: string; name: string }[];
+  practice: { checks: number; interviews: number };
 }
 
 export interface JobCard {
@@ -246,6 +247,7 @@ export interface Dashboard {
   today: { id: string; title: string; minutes: number; status: string; skill: string; kind: string }[];
   interviews: { id: string; mode: string; score: number; at: string }[];
   saved: number;
+  checks: number;
   applications: number;
 }
 

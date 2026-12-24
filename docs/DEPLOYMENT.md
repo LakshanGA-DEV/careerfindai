@@ -8,7 +8,7 @@ No public instance is operated. This page lists what is needed to run one.
 2. In `.env`, set `ENVIRONMENT=production` and `ALLOWED_ORIGINS=https://careers.example.com`.
 3. Set a long random `POSTGRES_PASSWORD`, for example from `openssl rand -hex 24`.
 4. Schedule `scripts/backup.sh`, copy the results to another machine, and try `scripts/restore.sh` once.
-5. Add email verification and password reset. Both are missing today.
+5. Add email verification and password reset by link. Today a lost password is reset on the server with `python -m app.cli reset-password EMAIL`.
 6. Add your own privacy notice and contact address.
 
 In production mode the application refuses to start with SQLite, with a wildcard origin or with recorded job data.
