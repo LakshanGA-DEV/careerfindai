@@ -1,0 +1,138 @@
+@import "tailwindcss";
+@import "@fontsource-variable/space-grotesk";
+@import "@fontsource-variable/inter";
+
+/* Approved palette. Every colour in the product comes from these tokens. */
+@theme {
+  --color-void: #080611;
+  --color-surface: #110b1b;
+  --color-raised: #1a1128;
+  --color-line: #352647;
+  --color-solar: #ffc928;
+  --color-molten: #ff6a1a;
+  --color-infrared: #ff315a;
+  --color-coral: #ff5e78;
+  --color-violet: #c13cff;
+  --color-soft: #f5f1fa;
+  --color-muted: #bcb0cf;
+  --font-sans: "Inter Variable", system-ui, sans-serif;
+  --font-display: "Space Grotesk Variable", "Inter Variable", system-ui, sans-serif;
+  --animate-rise: rise 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-pulse-soft: pulse-soft 1.8s ease-in-out infinite;
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+  }
+  @keyframes pulse-soft {
+    50% {
+      opacity: 0.45;
+    }
+  }
+}
+
+@layer base {
+  /* Long titles may shorten or wrap; they never widen the page. */
+  .grid > * {
+    min-width: 0;
+  }
+  html {
+    color-scheme: dark;
+    scroll-behavior: smooth;
+  }
+  body {
+    @apply bg-void text-soft font-sans antialiased;
+    background-image:
+      radial-gradient(60rem 36rem at 88% -12%, rgb(193 60 255 / 0.16), transparent 62%),
+      radial-gradient(46rem 30rem at -8% 104%, rgb(255 49 90 / 0.11), transparent 60%);
+    background-attachment: fixed;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-display tracking-tight text-balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  button,
+  summary,
+  [role="button"] {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-solar);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  /* A panel with a luminous gradient edge. Used for the few things that matter most on a page. */
+  .neon {
+    --from: var(--color-violet);
+    --to: var(--color-molten);
+    border: 1.5px solid transparent;
+    background:
+      linear-gradient(160deg, color-mix(in oklab, var(--from) 9%, var(--color-surface)), var(--color-surface) 45%) padding-box,
+      linear-gradient(110deg, var(--from), var(--color-coral) 55%, var(--to)) border-box;
+    box-shadow:
+      0 0 22px -8px color-mix(in oklab, var(--from) 65%, transparent),
+      0 0 30px -14px color-mix(in oklab, var(--to) 60%, transparent);
+  }
+  .neon-solar {
+    --from: var(--color-solar);
+    --to: var(--color-infrared);
+  }
+  .neon-coral {
+    --from: var(--color-infrared);
+    --to: var(--color-coral);
+  }
+  .neon-violet {
+    --from: var(--color-violet);
+    --to: var(--color-violet);
+  }
+  /* The quiet panel used for everything else. */
+  .panel {
+    @apply border-line/80 bg-surface/85 rounded-2xl border;
+  }
+  .cta {
+    @apply text-void inline-flex items-center justify-center gap-2 rounded-full font-semibold transition;
+    background: linear-gradient(180deg, #ffd65a, var(--color-solar) 45%, #ffab1f);
+    box-shadow:
+      0 0 0 1px rgb(255 201 40 / 0.5),
+      0 6px 26px -6px rgb(255 160 30 / 0.75);
+  }
+  .cta:hover:not(:disabled) {
+    filter: brightness(1.07);
+    transform: translateY(-1px);
+  }
+  .field {
+    @apply border-line bg-void/70 text-soft placeholder:text-muted/70 focus:border-solar/70 min-h-11 w-full rounded-xl border px-3.5 py-2.5 text-[15px] transition outline-none;
+  }
+  .field[aria-invalid="true"] {
+    @apply border-infrared;
+  }
+  .hero-art {
+    mask-image: linear-gradient(90deg, transparent, black 34%, black 88%, transparent), linear-gradient(0deg, transparent, black 16%, black 90%, transparent);
+    mask-composite: intersect;
+  }
+  .stars {
+    background-image:
+      radial-gradient(1px 1px at 12% 22%, rgb(255 255 255 / 0.75), transparent), radial-gradient(1px 1px at 31% 64%, rgb(255 255 255 / 0.5), transparent),
+      radial-gradient(1.5px 1.5px at 47% 18%, rgb(255 201 40 / 0.7), transparent), radial-gradient(1px 1px at 58% 74%, rgb(255 255 255 / 0.5), transparent),
+      radial-gradient(1px 1px at 22% 88%, rgb(193 60 255 / 0.8), transparent), radial-gradient(1px 1px at 39% 40%, rgb(255 255 255 / 0.4), transparent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
