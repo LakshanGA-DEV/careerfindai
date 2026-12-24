@@ -182,3 +182,17 @@ def test_less_common_countries_are_known(text, code):
 def test_remote_regions_include_the_newer_countries():
     assert covers("*M", "PE") and covers("*A", "KH") and covers("*E", "RS")
     assert not covers("*E", "PE") and not covers("*E", "MM") and not covers("*A", "RS")
+
+
+def test_a_listing_written_in_lower_case():
+    """Seen on a real board: no capitals at all, so sentences and names are only recognisable by their words."""
+    text = "## you should apply if you\nhave 1–2 years of experience in data science or a related role. have strong sql skills, e.g. joins. have hands-on python experience. know docker, ci/cd etc. and aws ec2."
+    found = {r.skill_key: r for r in extract_requirements(text)}
+    assert {"sql", "python", "docker", "cicd", "aws"} <= found.keys()
+    assert all(r.kind == "required" and r.any_of_group is None for r in found.values())
+    assert found["sql"].evidence == "have strong sql skills, e.g. joins"
+
+
+def test_github_actions_is_not_git():
+    assert set(find_skills("GitHub Actions pipelines")) == {"cicd"}
+    assert "git" in find_skills("your GitHub profile")

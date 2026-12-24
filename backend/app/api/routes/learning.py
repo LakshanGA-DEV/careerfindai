@@ -1,7 +1,7 @@
 from datetime import date, timedelta
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, HTTPException, Query, Response
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import select
 
@@ -27,6 +27,7 @@ from app.llm.prompts import EXPLAIN_TOPIC
 from app.llm.schemas import LessonHelp
 from app.modules.learning import estimator
 from app.modules.learning.assessments import build_check, mark_check
+from app.modules.learning.calendar import study_calendar
 from app.modules.learning.curriculum import PASS_SCORE, active_plan, adapt_plan, generate_plan, plan_view
 from app.modules.learning.gaps import analyse
 from app.modules.learning.planner import missed_tasks, rebuild_schedule
@@ -200,7 +201,7 @@ def submit_check(skill: str, body: CheckAnswers, db: Db, user: CurrentUser) -> d
     track(db, user.id, "assessment_taken")
     db.commit()
     before = active_plan(db, user.id)
-    name = SKILL_BY_KEY[skill].name
+    name = SKILL_BY_KEY[skill].inline
     after = adapt_plan(db, user.id, f"Your {name} check scored {attempt.score} percent.")
     changed = bool(after and before and after.id != before.id)
     if changed:
@@ -208,15 +209,15 @@ def submit_check(skill: str, body: CheckAnswers, db: Db, user: CurrentUser) -> d
     return {
         "id": attempt.id, "score": attempt.score, "correct": attempt.correct, "total": attempt.total, "level": LEVELS[attempt.assessed_level],
         "passed": attempt.score >= PASS_SCORE, "answers": attempt.answers, "plan_changed": changed,
-        "message": _check_message(attempt.score, name, changed),
+        "message": _check_message(attempt.score, skill, changed),
     }
 
 
-def _check_message(score: int, name: str, changed: bool) -> str:
+def _check_message(score: int, skill: str, changed: bool) -> str:
     if score >= PASS_SCORE:
-        return f"Your {name} level is now confirmed by an assessment, and your job matches use it."
+        return f"Your {SKILL_BY_KEY[skill].inline} level is now confirmed by an assessment, and your job matches use it."
     if changed:
-        return f"{name} moved up your learning plan, with a revision step first."
+        return f"{SKILL_BY_KEY[skill].name} moved up your learning plan, with a revision step first."
     return "Read the explanations below, practise a little and try again when you are ready."
 
 
@@ -249,6 +250,14 @@ def read_planner(db: Db, user: CurrentUser, start: date | None = None, days: Ann
         "target_note": _target_note(view, weekly, weeks_left),
         "milestones": [{"name": p["name"], "status": p["status"], "modules": [m["name"] for m in p["modules"]]} for p in view["phases"]] if view else [],
     }
+
+
+@router.get("/planner/calendar.ics", response_class=Response)
+def planner_calendar(db: Db, user: CurrentUser) -> Response:
+    """Every planned session from today on, for the person's own calendar. Importing it again updates the same entries."""
+    tasks = db.scalars(select(PlannerTask).where(PlannerTask.user_id == user.id, PlannerTask.day >= today(), PlannerTask.status == "planned").order_by(PlannerTask.day, PlannerTask.position)).all()
+    content = study_calendar(tasks, db.get(CandidatePreferences, user.id).preferred_time, utcnow())
+    return Response(content, media_type="text/calendar; charset=utf-8", headers={"Content-Disposition": 'attachment; filename="careerforge-study-plan.ics"'})
 
 
 def _target_note(view: dict | None, weekly: float, weeks_left: float | None) -> str:

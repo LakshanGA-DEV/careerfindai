@@ -94,7 +94,7 @@ def _active_view(db: Db, session: InterviewSession) -> dict:
 def interview_setup(db: Db, user: CurrentUser) -> dict:
     close_stale(db, user.id)
     active = db.scalar(select(InterviewSession).where(InterviewSession.user_id == user.id, InterviewSession.status == "active").order_by(InterviewSession.started_at.desc()))
-    return {"suggested": suggested_setup(db, user.id), "active": _header(db, active) if active else None, "modes": MODES, "review": "model" if ModelGateway(db).enabled else "rubric", "voice_available": False}
+    return {"suggested": suggested_setup(db, user.id), "active": _header(db, active) if active else None, "modes": MODES, "review": "model" if ModelGateway(db).enabled else "rubric"}
 
 
 @router.get("")

@@ -1,11 +1,13 @@
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 
 import pytest
 
 from app.data.project_ideas import recommend_projects
 from app.data.quizzes import QUIZZES
 from app.data.skills import SKILL_BY_KEY
+from app.db.models import PlannerTask
 from app.modules.learning.assessments import level_from_result
+from app.modules.learning.calendar import study_calendar
 from app.modules.learning.curriculum import Signals, design_modules, lessons_for
 from app.modules.learning.estimator import estimate, skill_hours
 from app.modules.learning.gaps import missing_prerequisites
@@ -254,3 +256,27 @@ def test_today_follows_the_persons_time_zone(member):
     days = {zone: member.get("/api/v1/planner", headers={"X-Timezone": zone}).json()["today"] for zone in ("Pacific/Kiritimati", "Pacific/Pago_Pago")}
     assert days["Pacific/Kiritimati"] > days["Pacific/Pago_Pago"]
     assert member.get("/api/v1/planner", headers={"X-Timezone": "../../etc/passwd"}).status_code == 200
+
+
+def test_the_plan_can_be_added_to_a_calendar(member):
+    member.post("/api/v1/curriculum")
+    member.post("/api/v1/planner/rebuild")
+    planned = member.get("/api/v1/planner?days=42").json()["tasks"]
+    response = member.get("/api/v1/planner/calendar.ics")
+    lines = response.text.split("\r\n")
+    assert response.headers["content-type"].startswith("text/calendar") and lines[0] == "BEGIN:VCALENDAR" and lines[-2] == "END:VCALENDAR"
+    assert lines.count("BEGIN:VEVENT") == lines.count("END:VEVENT") >= len(planned) > 0
+    assert all(len(line.encode()) <= 75 for line in lines)
+    times = [line.split(":")[1] for line in lines if line.startswith(("DTSTART", "DTEND"))]
+    assert times == sorted(times), "sessions of one day follow each other"
+
+
+def test_calendar_text_is_escaped():
+    task = PlannerTask(id="t1", day=date(2026, 12, 24), title="SQL; joins, and\nindexes " + "é" * 60, minutes=30)
+    text = study_calendar([task], "morning", datetime(2026, 12, 24))
+    assert "SQL\\; joins\\, and\\nindexes" in text and "DTSTART:20261224T080000" in text
+    assert all(len(line.encode()) <= 75 for line in text.split("\r\n"))
+
+
+def test_calendar_is_private(client):
+    assert client.get("/api/v1/planner/calendar.ics").status_code == 401

@@ -57,6 +57,8 @@ class RateLimiter:
                     headers={"Retry-After": str(retry_after)},
                 )
             hits.append(now)
+            if len(self._hits) > 20_000:  # forget visitors who have been quiet for an hour
+                self._hits = defaultdict(deque, {k: v for k, v in self._hits.items() if v and v[-1] > now - 3600})
 
     def reset(self) -> None:
         with self._lock:

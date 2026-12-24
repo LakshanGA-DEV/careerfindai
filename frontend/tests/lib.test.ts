@@ -1,12 +1,17 @@
 import { describe, expect, it, vi } from "vitest";
 import { safeNext } from "@/features/auth-form";
 import { api, ApiError, errorText } from "@/lib/api";
-import { clearDraft, readDraft, saveDraft } from "@/lib/draft";
+import { clearDraft, keepAnswer, readAnswer, readDraft, saveDraft } from "@/lib/draft";
 import { experienceText, minutesText, placeText, plural, salaryText, timeAgo } from "@/lib/format";
+import { asSentence } from "@/lib/voice";
 
 vi.mock("next/navigation", () => ({ useRouter: vi.fn(), useSearchParams: vi.fn() }));
 
-const answer = (status: number, body: string) => vi.stubGlobal("fetch", vi.fn(async () => new Response(status === 204 ? null : body, { status })));
+const answer = (status: number, body: string) =>
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => new Response(status === 204 ? null : body, { status })),
+  );
 
 describe("after signing in", () => {
   it.each(["https://evil.example", "//evil.example", "/\\evil.example", "javascript:alert(1)", "", null])("never leaves the site: %s", (value) => expect(safeNext(value)).toBe("/"));
@@ -27,7 +32,10 @@ describe("requests", () => {
   it("explains a broken server and a lost connection in plain words", async () => {
     answer(502, "<html>Bad gateway</html>");
     await expect(api("/x")).rejects.toThrow("The server is not available right now");
-    vi.stubGlobal("fetch", vi.fn(async () => Promise.reject(new TypeError("failed"))));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => Promise.reject(new TypeError("failed"))),
+    );
     await expect(api("/x")).rejects.toThrow("We could not reach the server");
   });
   it("does not show internal errors", () => {
@@ -69,5 +77,26 @@ describe("text", () => {
   it("counts and lengths", () => {
     expect([plural(1, "job"), plural(2, "job"), plural(2, "entry", "entries")]).toEqual(["1 job", "2 jobs", "2 entries"]);
     expect([minutesText(45), minutesText(60), minutesText(95)]).toEqual(["45 min", "1 h", "1 h 35 min"]);
+  });
+});
+
+describe("spoken answers", () => {
+  it("become sentences", () => {
+    expect(asSentence("  i use an index because  reads are faster ")).toBe("I use an index because reads are faster.");
+    expect(asSentence("is that right?")).toBe("Is that right?");
+    expect(asSentence("then i test it")).toBe("Then I test it.");
+    expect(asSentence("   ")).toBe("");
+  });
+});
+
+describe("interview drafts", () => {
+  it("are kept per question and can be cleared", () => {
+    keepAnswer(7, { answer: "half an answer", code: "" });
+    expect(readAnswer(7)?.answer).toBe("half an answer");
+    expect(readAnswer(8)).toBeNull();
+    keepAnswer(7, null);
+    expect(readAnswer(7)).toBeNull();
+    sessionStorage.setItem("careerforge-answer-9", "{broken");
+    expect(readAnswer(9)).toBeNull();
   });
 });

@@ -65,13 +65,13 @@ def performance_signals(db: Session, user_id: str) -> Signals:
         attempts.setdefault(attempt.skill_key, []).append(attempt)
     for skill, history in attempts.items():
         if history[0].score < WEAK_SCORE:
-            signals.weak[skill] = f"Your last {SKILL_BY_KEY[skill].name} check scored {history[0].score} percent"
+            signals.weak[skill] = f"Your last {SKILL_BY_KEY[skill].inline} check scored {history[0].score} percent"
             if len(history) > 1 and history[1].score < WEAK_SCORE:
                 signals.repeated.add(skill)
     for skill, scores in interview_scores(db, user_id).items():
         recent = scores[:3]
         if len(recent) >= 2 and sum(recent) / len(recent) < WEAK_INTERVIEW_SCORE:
-            reason = f"Your recent {SKILL_BY_KEY[skill].name} interview answers averaged {round(sum(recent) / len(recent))} percent"
+            reason = f"Your recent {SKILL_BY_KEY[skill].inline} interview answers averaged {round(sum(recent) / len(recent))} percent"
             signals.weak[skill] = f"{signals.weak[skill]}, and {reason[0].lower()}{reason[1:]}" if skill in signals.weak else reason
     return signals
 
@@ -138,9 +138,9 @@ def _add_prerequisites(chosen: dict[str, ModulePlan], levels: dict[str, int], si
             if parent in chosen or (levels.get(parent, 0) > 0 and not struggling):
                 continue
             why = (
-                f"You found {SKILL_BY_KEY[key].name} difficult twice, so this refreshes what it builds on."
+                f"You found {SKILL_BY_KEY[key].inline} difficult twice, so this refreshes what it builds on."
                 if struggling
-                else f"You need the basics of this before {SKILL_BY_KEY[key].name}."
+                else f"You need the basics of this before {SKILL_BY_KEY[key].inline}."
             )
             level = levels.get(parent, 0)
             chosen[parent] = ModulePlan(parent, SKILL_BY_KEY[parent].stage, "core", chosen[key].priority, min(level, 1), 1 if level == 0 else 2, why)
@@ -169,15 +169,15 @@ def lessons_for(module: ModulePlan) -> list[dict]:
     low, high = skill_hours(module.skill, module.level, module.needed, module.head_start)
     study = max(45, min(360, int((low + high) / 2 * 60 * 0.45)))
     rows = [
-        {"kind": "learn", "title": f"Understand {skill.name}", "minutes": study},
-        {"kind": "practise", "title": f"Practise {skill.name}", "minutes": max(45, min(300, int(study * 0.8)))},
+        {"kind": "learn", "title": f"Understand {skill.inline}", "minutes": study},
+        {"kind": "practise", "title": f"Practise {skill.inline}", "minutes": max(45, min(300, int(study * 0.8)))},
     ]
     if module.needs_revision:
-        rows.insert(0, {"kind": "revise", "title": f"Revisit {skill.name}", "minutes": 40})
+        rows.insert(0, {"kind": "revise", "title": f"Revisit {skill.inline}", "minutes": 40})
     if content and content.project and module.needed >= 2:
-        rows.append({"kind": "build", "title": f"Build something with {skill.name}", "minutes": 360})
+        rows.append({"kind": "build", "title": f"Build something with {skill.inline}", "minutes": 360})
     if module.skill in QUIZZES:
-        rows.append({"kind": "check", "title": f"Check your {skill.name}", "minutes": 15})
+        rows.append({"kind": "check", "title": f"Check your {skill.inline}", "minutes": 15})
     for row in rows:
         row["key"] = f"{module.skill}:{row['kind']}"
     return rows

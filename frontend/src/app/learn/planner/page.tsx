@@ -1,10 +1,12 @@
 "use client";
 
 import clsx from "clsx";
-import { CalendarDays, Check, ChevronLeft, ChevronRight, RotateCcw } from "lucide-react";
+import { CalendarDays, Check, ChevronLeft, ChevronRight, CalendarPlus, RotateCcw } from "lucide-react";
+import { motion } from "motion/react";
 import Link from "next/link";
 import { useState } from "react";
-import { Badge, Button, Disclosure, EmptyState, ErrorState, LinkButton, Loading, Neon, PageHeader } from "@/components/ui/basics";
+import { sparks } from "@/components/motion/sparks";
+import { Badge, Button, buttonClass, Disclosure, EmptyState, ErrorState, LinkButton, Loading, Neon, PageHeader } from "@/components/ui/basics";
 import { useToast } from "@/components/ui/overlay";
 import { api, errorText } from "@/lib/api";
 import { minutesText, plural } from "@/lib/format";
@@ -83,15 +85,20 @@ export default function PlannerPage() {
         lead={
           <>
             {data.hours_per_week} hours a week, {minutesText(data.minutes_per_day)} on each study day, in the {data.preferred_time}.{" "}
-            <Link href="/settings#study" className="text-solar hover:underline">
+            <Link href="/settings#study" className="text-solar underline decoration-solar/45 underline-offset-3 transition hover:decoration-solar">
               Change my times
             </Link>
           </>
         }
         action={
-          <Button look="outline" busy={busy} onClick={rebuild}>
-            {!busy && <RotateCcw className="size-4" aria-hidden />} Replan from today
-          </Button>
+          <>
+            <a href="/api/v1/planner/calendar.ics" download="careerforge-study-plan.ics" className={buttonClass("quiet")}>
+              <CalendarPlus className="size-4.5" aria-hidden /> Add to my calendar
+            </a>
+            <Button look="outline" busy={busy} onClick={rebuild}>
+              {!busy && <RotateCcw className="size-4" aria-hidden />} Replan from today
+            </Button>
+          </>
         }
       />
       {data.missed > 0 && (
@@ -121,12 +128,12 @@ export default function PlannerPage() {
           </Button>
         </div>
       </div>
-      <ol className="space-y-3">
+      <motion.ol key={data.start} data-still initial={{ opacity: 0, x: 40 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }} className="space-y-3">
         {days.map((day) => {
           const tasks = data.tasks.filter((t) => t.day === day);
           const isToday = day === data.today;
           return (
-            <li key={day} className={clsx("panel grid gap-x-5 gap-y-2 p-4 sm:grid-cols-[8.5rem_1fr] sm:p-5", isToday && "!border-solar/60")}>
+            <li key={day} className={clsx("panel grid gap-x-5 gap-y-2 p-4 sm:grid-cols-[8.5rem_1fr] sm:p-5", isToday && "!border-solar/70 shadow-[0_0_40px_-16px_var(--color-molten)]")}>
               <h3 className="text-lg font-semibold">
                 {dayName(day, { weekday: "long" })}
                 <span className="text-muted block font-sans text-sm font-normal">{isToday ? "Today" : dayName(day, { day: "numeric", month: "short" })}</span>
@@ -139,10 +146,15 @@ export default function PlannerPage() {
                         type="button"
                         aria-pressed={task.status === "done"}
                         aria-label={`${task.title}: ${task.status === "done" ? "done" : "mark as done"}`}
-                        onClick={() => update(task, { status: task.status === "done" ? "planned" : "done" })}
-                        className="grid size-11 shrink-0 place-items-center"
+                        onClick={(e) => {
+                          if (task.status !== "done") sparks(e.currentTarget);
+                          void update(task, { status: task.status === "done" ? "planned" : "done" });
+                        }}
+                        className="press grid size-11 shrink-0 place-items-center"
                       >
-                        <span className={clsx("grid size-6.5 place-items-center rounded-full border-2", task.status === "done" ? "border-solar bg-solar text-void" : "border-violet/70")}>{task.status === "done" && <Check className="size-4" aria-hidden />}</span>
+                        <span className={clsx("grid size-6.5 place-items-center rounded-full border-2 transition duration-300 hover:scale-110", task.status === "done" ? "border-solar bg-solar text-void" : "border-violet/70")}>
+                          {task.status === "done" && <Check className="pop size-4" aria-hidden />}
+                        </span>
                       </button>
                       <Link href={linkFor(task)} className={clsx("min-w-0 flex-1 hover:underline", task.status !== "planned" && "text-muted", task.status === "skipped" && "line-through")}>
                         {task.title}
@@ -163,7 +175,7 @@ export default function PlannerPage() {
             </li>
           );
         })}
-      </ol>
+      </motion.ol>
       <div className="mt-6">
         <Disclosure title="Milestones">
           <ol className="space-y-3">

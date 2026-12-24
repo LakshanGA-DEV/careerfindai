@@ -15,7 +15,7 @@ export async function api<T = void>(path: string, options: { method?: string; bo
   try {
     response = await fetch(`/api/v1${path}`, {
       method: options.method ?? (options.body || options.form ? "POST" : "GET"),
-      headers: options.body === undefined ? undefined : { "Content-Type": "application/json" },
+      headers: { ...(options.body === undefined ? undefined : { "Content-Type": "application/json" }), "X-Timezone": Intl.DateTimeFormat().resolvedOptions().timeZone },
       body: options.form ?? (options.body === undefined ? undefined : JSON.stringify(options.body)),
       credentials: "same-origin",
     });

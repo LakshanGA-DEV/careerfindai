@@ -62,7 +62,9 @@ test("a new visitor goes from skills to a job, a plan and a practice interview",
     await expect(page.getByRole("navigation", { name: "Main", exact: true })).toHaveCount(0);
     await page.getByRole("button", { name: "Submit answer" }).click();
     await expect(page.getByText("Write an answer first, or skip this question.")).toBeVisible();
-    await page.getByLabel("Your answer").fill("An index is a sorted structure, usually a B-tree, that lets the database find rows without reading the whole table. It speeds up reads but every write must also update it, so I would add one for columns used in filters and check the query plan.");
+    await page
+      .getByLabel("Your answer")
+      .fill("An index is a sorted structure, usually a B-tree, that lets the database find rows without reading the whole table. It speeds up reads but every write must also update it, so I would add one for columns used in filters and check the query plan.");
     await page.getByRole("button", { name: "Submit answer" }).click();
     await expect(page.getByLabel("Your answer")).toHaveValue("");
     await page.reload(); // answers survive a refresh
@@ -109,6 +111,8 @@ test("a knowledge check changes the level on record", async ({ page }) => {
   await page.goto("/learn/sql/check");
   await expect(page.getByRole("heading", { name: "SQL check" })).toBeVisible();
   for (let i = 0; i < 20; i++) {
+    await expect(page.getByText(`${i + 1} of 6`)).toBeVisible();
+    await expect(page.locator("fieldset")).toHaveCount(1); // the last question has slid away
     await page.getByRole("radio").first().check();
     const finish = page.getByRole("button", { name: /see|finish|result/i });
     if (await finish.isVisible()) {
@@ -159,7 +163,12 @@ test("settings, alerts and account removal", async ({ page }) => {
 
 test("private pages ask for a sign-in, jobs do not", async ({ page }) => {
   await page.goto("/progress");
-  await expect(page.locator("main").getByRole("link", { name: /sign in|create/i }).first()).toBeVisible();
+  await expect(
+    page
+      .locator("main")
+      .getByRole("link", { name: /sign in|create/i })
+      .first(),
+  ).toBeVisible();
   const jobs = (await (await page.request.get("/api/v1/jobs?limit=1")).json()) as { items: { id: string }[] };
   await page.goto(`/jobs/${jobs.items[0]?.id}`);
   await expect(page.getByRole("link", { name: "Original listing" })).toBeVisible();

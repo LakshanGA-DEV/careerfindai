@@ -1,16 +1,21 @@
+"use client";
+
 import clsx from "clsx";
 import { CircleAlert, Inbox, LoaderCircle, type LucideIcon } from "lucide-react";
 import Link from "next/link";
-import type { ButtonHTMLAttributes, ComponentProps, HTMLAttributes, ReactNode } from "react";
+import { useInView } from "motion/react";
+import { useRef, type ComponentProps, type HTMLAttributes, type ReactNode } from "react";
+import { CountUp } from "@/components/motion/count-up";
+import { Planet } from "@/components/motion/planet";
 
 type Look = "cta" | "outline" | "quiet" | "danger";
 type Size = "sm" | "md" | "lg";
 
 const LOOKS: Record<Look, string> = {
   cta: "cta",
-  outline: "inline-flex items-center justify-center gap-2 rounded-full border border-violet/50 bg-violet/10 font-medium text-soft transition hover:border-violet hover:bg-violet/20",
-  quiet: "inline-flex items-center justify-center gap-2 rounded-full font-medium text-muted transition hover:bg-raised hover:text-soft",
-  danger: "inline-flex items-center justify-center gap-2 rounded-full border border-infrared/60 bg-infrared/10 font-medium text-soft transition hover:bg-infrared/25",
+  outline: "press inline-flex items-center justify-center gap-2 rounded-full border border-violet/50 bg-violet/10 font-medium text-soft transition hover:border-violet hover:bg-violet/20 hover:shadow-[0_0_24px_-6px_var(--color-violet)]",
+  quiet: "press inline-flex items-center justify-center gap-2 rounded-full font-medium text-muted transition hover:bg-raised hover:text-soft",
+  danger: "press inline-flex items-center justify-center gap-2 rounded-full border border-infrared/60 bg-infrared/10 font-medium text-soft transition hover:bg-infrared/25",
 };
 const SIZES: Record<Size, string> = { sm: "min-h-9 px-3.5 text-sm", md: "min-h-11 px-5 text-[15px]", lg: "min-h-13 px-7 text-base" };
 
@@ -18,7 +23,7 @@ export function buttonClass(look: Look = "cta", size: Size = "md", className?: s
   return clsx(LOOKS[look], SIZES[size], "disabled:cursor-not-allowed disabled:opacity-55", className);
 }
 
-export function Button({ look = "cta", size = "md", busy, className, children, disabled, ...rest }: ButtonHTMLAttributes<HTMLButtonElement> & { look?: Look; size?: Size; busy?: boolean }) {
+export function Button({ look = "cta", size = "md", busy, className, children, disabled, ...rest }: ComponentProps<"button"> & { look?: Look; size?: Size; busy?: boolean }) {
   return (
     <button type="button" className={buttonClass(look, size, className)} disabled={disabled || busy} aria-busy={busy || undefined} {...rest}>
       {busy && <LoaderCircle className="size-4 animate-spin" aria-hidden />}
@@ -56,12 +61,26 @@ export function Badge({ tone = "neutral", className, ...rest }: HTMLAttributes<H
   return <span className={clsx("inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium whitespace-nowrap", BADGES[tone], className)} {...rest} />;
 }
 
+/** Words arrive one after another. The text stays one sentence for screen readers. */
+export function Words({ text, start = 0, pace = 1 }: { text: string; start?: number; pace?: number }) {
+  return text.split(" ").map((word, i) => (
+    <span key={`${word}${i}`}>
+      <span className="word" style={{ "--i": start + i * pace } as React.CSSProperties}>
+        {word}
+      </span>{" "}
+    </span>
+  ));
+}
+
 export function PageHeader({ title, lead, action }: { title: string; lead?: ReactNode; action?: ReactNode }) {
   return (
-    <header className="mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+    <header className="relative isolate mb-7 flex flex-wrap items-end justify-between gap-x-6 gap-y-4 pt-4 sm:pt-9 sm:pb-3">
+      <Planet />
       <div className="min-w-0">
-        <h1 className="text-3xl font-semibold sm:text-4xl">{title}</h1>
-        {lead && <div className="text-muted mt-2 max-w-2xl">{lead}</div>}
+        <h1 className="text-4xl font-semibold sm:text-5xl">
+          <Words text={title} />
+        </h1>
+        {lead && <div className="text-muted mt-3 max-w-2xl text-[1.05rem]">{lead}</div>}
       </div>
       {action && <div className="flex flex-wrap gap-2">{action}</div>}
     </header>
@@ -69,39 +88,65 @@ export function PageHeader({ title, lead, action }: { title: string; lead?: Reac
 }
 
 export function ProgressBar({ value, label, className }: { value: number; label: string; className?: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const visible = useInView(ref, { once: true });
   const safe = Math.max(0, Math.min(100, value));
   return (
-    <div role="progressbar" aria-label={label} aria-valuenow={safe} aria-valuemin={0} aria-valuemax={100} className={clsx("bg-line/70 h-2.5 overflow-hidden rounded-full", className)}>
-      <div className="from-solar via-molten to-infrared h-full rounded-full bg-linear-to-r transition-[width] duration-700" style={{ width: `${safe}%` }} />
+    <div ref={ref} role="progressbar" aria-label={label} aria-valuenow={safe} aria-valuemin={0} aria-valuemax={100} className={clsx("bg-line/70 h-2.5 overflow-hidden rounded-full", className)}>
+      <div
+        className="from-solar via-molten to-infrared bar-light relative h-full overflow-hidden rounded-full bg-linear-to-r shadow-[0_0_16px_var(--color-molten)] transition-[width] duration-[1200ms] ease-[cubic-bezier(0.16,1,0.3,1)]"
+        style={{ width: visible ? `${safe}%` : 0 }}
+      />
     </div>
   );
 }
 
 export function Ring({ value, size = 64, label }: { value: number; size?: number; label: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const visible = useInView(ref, { once: true });
   const radius = 26;
   const length = 2 * Math.PI * radius;
-  const color = value >= 70 ? "var(--color-solar)" : value >= 50 ? "var(--color-molten)" : "var(--color-coral)";
+  const [color, light] = value >= 70 ? ["var(--color-solar)", "#fff1c2"] : value >= 50 ? ["var(--color-molten)", "var(--color-solar)"] : ["var(--color-coral)", "var(--color-violet)"];
+  const angle = (value / 100) * 2 * Math.PI;
   return (
-    <div className="relative shrink-0" style={{ width: size, height: size }} role="img" aria-label={`${label}: ${value} out of 100`}>
-      <svg viewBox="0 0 64 64" className="-rotate-90" aria-hidden>
-        <circle cx="32" cy="32" r={radius} fill="none" stroke="var(--color-line)" strokeWidth="5.5" />
-        <circle cx="32" cy="32" r={radius} fill="none" stroke={color} strokeWidth="5.5" strokeLinecap="round" strokeDasharray={length} strokeDashoffset={length * (1 - value / 100)} className="transition-[stroke-dashoffset] duration-700" />
+    <div ref={ref} className="relative shrink-0" style={{ width: size, height: size }} role="img" aria-label={`${label}: ${value} out of 100`}>
+      <svg viewBox="0 0 64 64" className="overflow-visible" aria-hidden>
+        <circle cx="32" cy="32" r={radius} fill="none" stroke="var(--color-line)" strokeWidth="5" />
+        <g transform="rotate(-90 32 32)">
+          <circle
+            cx="32"
+            cy="32"
+            r={radius}
+            fill="none"
+            stroke={color}
+            strokeWidth="5"
+            strokeLinecap="round"
+            strokeDasharray={length}
+            strokeDashoffset={visible ? length * (1 - value / 100) : length}
+            className="transition-[stroke-dashoffset] duration-[1300ms] ease-[cubic-bezier(0.16,1,0.3,1)]"
+            style={{ filter: `drop-shadow(0 0 4px ${color})` }}
+          />
+          <circle cx={32 + radius * Math.cos(angle)} cy={32 + radius * Math.sin(angle)} r="3.4" fill={light} className="transition-opacity delay-700 duration-500" style={{ opacity: visible ? 1 : 0, filter: `drop-shadow(0 0 3px ${light})` }} />
+        </g>
       </svg>
       <span className="font-display absolute inset-0 grid place-items-center font-semibold" style={{ fontSize: size * 0.3 }} aria-hidden>
-        {value}
+        <CountUp value={value} />
       </span>
     </div>
   );
 }
 
 export function Skeleton({ className }: { className?: string }) {
-  return <div className={clsx("bg-raised animate-pulse-soft rounded-2xl", className)} aria-hidden />;
+  return <div className={clsx("shimmer rounded-2xl", className)} aria-hidden />;
 }
 
 export function Loading({ rows = 3, label = "Loading" }: { rows?: number; label?: string }) {
   return (
     <div role="status" className="space-y-3">
-      <span className="sr-only">{label}</span>
+      <div className="flex items-center gap-4 py-3">
+        <span className="orbiter size-9" aria-hidden />
+        <span className="text-muted">{label}</span>
+      </div>
       {Array.from({ length: rows }, (_, i) => (
         <Skeleton key={i} className="h-24" />
       ))}
@@ -112,7 +157,10 @@ export function Loading({ rows = 3, label = "Loading" }: { rows?: number; label?
 export function EmptyState({ icon: Icon = Inbox, title, children, action }: { icon?: LucideIcon; title: string; children?: ReactNode; action?: ReactNode }) {
   return (
     <div className="panel flex flex-col items-center px-6 py-12 text-center">
-      <Icon className="text-violet mb-4 size-9" aria-hidden />
+      <span className="relative mb-5 grid size-20 place-items-center" aria-hidden>
+        <span className="orbiter absolute inset-0" style={{ animationDuration: "6s" }} />
+        <Icon className="text-violet size-9 drop-shadow-[0_0_12px_var(--color-violet)]" />
+      </span>
       <h2 className="text-xl font-semibold">{title}</h2>
       {children && <div className="text-muted mt-2 max-w-md">{children}</div>}
       {action && <div className="mt-6 flex flex-wrap justify-center gap-2">{action}</div>}
@@ -190,7 +238,12 @@ export function StructuredText({ text }: { text: string }) {
           {line.slice(3)}
         </h3>,
       );
-    else if (line.trim()) blocks.push(<p key={blocks.length} className="my-2">{line}</p>);
+    else if (line.trim())
+      blocks.push(
+        <p key={blocks.length} className="my-2">
+          {line}
+        </p>,
+      );
   }
   flush();
   return <div className="text-soft/90 max-w-[70ch] leading-relaxed break-words">{blocks}</div>;

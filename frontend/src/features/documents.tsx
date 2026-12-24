@@ -24,7 +24,9 @@ function Review({ document, profile, onClose }: { document: DocumentRecord; prof
     try {
       await api(`/profile/documents/${document.id}/confirm`, {
         body: {
-          skills: Object.entries(skills).filter(([, level]) => level > 0).map(([skill, level]) => ({ skill, level })),
+          skills: Object.entries(skills)
+            .filter(([, level]) => level > 0)
+            .map(([skill, level]) => ({ skill, level })),
           projects: document.extraction.projects.filter((p) => projects.includes(p.title)),
         },
       });
@@ -37,7 +39,21 @@ function Review({ document, profile, onClose }: { document: DocumentRecord; prof
     }
   };
   return (
-    <Dialog open onClose={onClose} title="Check what we found" footer={<><Button look="quiet" onClick={onClose}>Not now</Button><Button busy={busy} onClick={confirm}>Add to my profile</Button></>}>
+    <Dialog
+      open
+      onClose={onClose}
+      title="Check what we found"
+      footer={
+        <>
+          <Button look="quiet" onClick={onClose}>
+            Not now
+          </Button>
+          <Button busy={busy} onClick={confirm}>
+            Add to my profile
+          </Button>
+        </>
+      }
+    >
       <p className="text-muted">Untick anything that is wrong and set your real level. A mention in a resume does not show how well you know something, so everything starts at Beginner.</p>
       <h3 className="mt-5 mb-1 font-semibold">Skills</h3>
       {document.extraction.skills.length === 0 && <p className="text-muted">No known skills were found.</p>}
@@ -45,7 +61,16 @@ function Review({ document, profile, onClose }: { document: DocumentRecord; prof
         {document.extraction.skills.map((s) => (
           <li key={s.skill} className="py-2">
             <div className="flex items-center gap-3">
-              <Check className="min-w-0 flex-1 !py-1" checked={(skills[s.skill] ?? 0) > 0} onChange={(e) => setSkills({ ...skills, [s.skill]: e.target.checked ? 1 : 0 })} label={<>{s.name} {known.has(s.skill) && <span className="text-muted text-sm">(on your profile, level stays)</span>}</>} />
+              <Check
+                className="min-w-0 flex-1 !py-1"
+                checked={(skills[s.skill] ?? 0) > 0}
+                onChange={(e) => setSkills({ ...skills, [s.skill]: e.target.checked ? 1 : 0 })}
+                label={
+                  <>
+                    {s.name} {known.has(s.skill) && <span className="text-muted text-sm">(on your profile, level stays)</span>}
+                  </>
+                }
+              />
               {(skills[s.skill] ?? 0) > 0 && !known.has(s.skill) && (
                 <span className="w-40">
                   <Select aria-label={`Level for ${s.name}`} className="!min-h-10 !py-1.5 text-sm" value={skills[s.skill]} onChange={(e) => setSkills({ ...skills, [s.skill]: Number(e.target.value) })}>
@@ -126,7 +151,9 @@ export function Documents({ profile, reviewOnUpload = true }: { profile: Profile
       <h2 className="text-xl font-semibold">Resume</h2>
       <p className="text-muted mt-1">Optional. Upload a PDF or Word file and we suggest skills and projects for you to confirm.</p>
       {!profile.resume_consent && <Check className="mt-3" checked={consent} onChange={(e) => setConsent(e.target.checked)} label="I agree that my document is stored privately and read to suggest skills. I can delete it at any time." />}
-      <label className={`mt-3 inline-flex min-h-11 items-center gap-2 rounded-full border px-5 font-medium transition ${agreed && !busy ? "border-violet/50 bg-violet/10 hover:border-violet cursor-pointer" : "border-line text-muted cursor-not-allowed"} has-focus-visible:outline-solar has-focus-visible:outline-2`}>
+      <label
+        className={`mt-3 inline-flex min-h-11 items-center gap-2 rounded-full border px-5 font-medium transition ${agreed && !busy ? "border-violet/50 bg-violet/10 hover:border-violet cursor-pointer" : "border-line text-muted cursor-not-allowed"} has-focus-visible:outline-solar has-focus-visible:outline-2`}
+      >
         <Upload className="size-4.5" aria-hidden /> {busy ? "Reading your file" : "Choose a file"}
         <input
           type="file"

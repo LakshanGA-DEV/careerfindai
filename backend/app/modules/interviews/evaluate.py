@@ -52,6 +52,15 @@ _DENIED_AFTER = re.compile(r"^\W*(?:\w+\W+){0,2}?(never (help|work|matter)s?|(is
 _NEGATIVE_IDEA = re.compile(r"\b(no|not|never|without|avoid|n't)\b")
 
 
+_COSTS = {"1": "1", "one": "1", "constant": "1", "n": "n", "m": "m", "log n": "log n", "n log n": "n log n", "n squared": "n^2", "n square": "n^2", "n plus m": "n + m", "n + m": "n + m", "n times m": "n * m"}
+_SPOKEN_COST = re.compile(r"\b(?:big[ -]?)?o(?:h)? (?:of )?(" + "|".join(sorted(_COSTS, key=len, reverse=True)).replace("+", r"\+") + r")\b")
+
+
+def as_written(text: str) -> str:
+    """Lower case, with spoken costs as they are written: "big o of n squared" becomes "o(n^2)"."""
+    return _SPOKEN_COST.sub(lambda m: f"o({_COSTS[m.group(1)]})", text.lower())
+
+
 def prose(text: str) -> float:
     """1 for ordinary sentences, close to 0 for a list of terms."""
     words = re.findall(r"[a-z']+", text.lower())
@@ -117,7 +126,7 @@ def _overall(kind: str, dimensions: dict[str, int]) -> int:
 
 def evaluate_knowledge(answer: str, rubric: dict) -> dict:
     text = answer.strip()
-    lowered = text.lower()
+    lowered = as_written(text)
     points = rubric.get("points", [])
     checked = [(p["label"], *mentions(p["label"], p["pattern"], lowered)) for p in points]
     hits = [label for label, stated, _ in checked if stated]
@@ -183,7 +192,7 @@ def evaluate_behavioural(answer: str, rubric: dict) -> dict:
 
 def evaluate_coding(answer: str, code: str, tests: dict | None, rubric: dict) -> dict:
     """Score from browser test results, or from the code's presence alone when it was never run."""
-    lowered = answer.lower()
+    lowered = as_written(answer)
     ran = bool(tests and tests.get("total"))
     passed, total = (tests["passed"], tests["total"]) if ran else (0, 0)
     correctness = round(100 * passed / total) if ran else (25 if _words(code) > 12 else 0)

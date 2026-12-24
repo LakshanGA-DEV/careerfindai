@@ -150,7 +150,14 @@ function Table({ ids }: { ids: string[] }) {
                         const cell = row.cells[c.job.id];
                         return (
                           <td key={c.job.id} className="min-w-44 p-3.5">
-                            {cell ? <Badge tone={cell.kind === "required" ? "warn" : "neutral"}>{capital(cell.kind)}{cell.alternative ? ", one of several" : ""}</Badge> : <span className="text-muted">Not listed</span>}
+                            {cell ? (
+                              <Badge tone={cell.kind === "required" ? "warn" : "neutral"}>
+                                {capital(cell.kind)}
+                                {cell.alternative ? ", one of several" : ""}
+                              </Badge>
+                            ) : (
+                              <span className="text-muted">Not listed</span>
+                            )}
                           </td>
                         );
                       })}
@@ -171,7 +178,17 @@ function CompareContent() {
   const ids = (useSearchParams().get("jobs") ?? "").split(",").filter(Boolean);
   return (
     <>
-      <PageHeader title="Compare jobs" lead="See what your options share and where they differ." action={ids.length > 1 && <LinkButton look="outline" href="/compare">Choose other jobs</LinkButton>} />
+      <PageHeader
+        title="Compare jobs"
+        lead="See what your options share and where they differ."
+        action={
+          ids.length > 1 && (
+            <LinkButton look="outline" href="/compare">
+              Choose other jobs
+            </LinkButton>
+          )
+        }
+      />
       {ids.length > 1 ? <Table ids={ids} /> : <Picker selected={ids} />}
     </>
   );

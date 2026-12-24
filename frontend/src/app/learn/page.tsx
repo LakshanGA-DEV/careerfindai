@@ -2,8 +2,10 @@
 
 import clsx from "clsx";
 import { ArrowRight, CircleCheck, CirclePlay, GraduationCap, RotateCcw } from "lucide-react";
+import { AnimatePresence, motion, useInView } from "motion/react";
 import Link from "next/link";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { CountUp } from "@/components/motion/count-up";
 import { Badge, Button, EmptyState, ErrorState, LinkButton, Loading, Neon, PageHeader, Panel, ProgressBar, type BadgeTone } from "@/components/ui/basics";
 import { useToast } from "@/components/ui/overlay";
 import { api, errorText } from "@/lib/api";
@@ -39,9 +41,22 @@ function useCreatePlan() {
 
 function Module({ module }: { module: PlanModule }) {
   const done = module.lessons.filter((l) => l.done).length;
+  const ref = useRef<HTMLLIElement>(null);
+  const visible = useInView(ref, { once: true });
   return (
-    <li className="panel hover:border-violet/60 relative flex items-center gap-4 p-4 transition sm:p-5">
-      {module.status === "mastered" || module.status === "completed" ? <CircleCheck className="text-solar size-9 shrink-0" aria-hidden /> : module.status === "needs_revision" ? <RotateCcw className="text-coral size-9 shrink-0" aria-hidden /> : <CirclePlay className="text-molten size-9 shrink-0" aria-hidden />}
+    <li ref={ref} className="panel group relative flex items-center gap-4 overflow-hidden p-4 sm:p-5">
+      <span
+        className="from-solar/16 to-infrared/8 absolute inset-y-0 left-0 bg-linear-to-r transition-[width] duration-[1200ms] ease-[cubic-bezier(0.16,1,0.3,1)]"
+        style={{ width: visible && module.lessons.length ? `${(100 * done) / module.lessons.length}%` : 0 }}
+        aria-hidden
+      />
+      {module.status === "mastered" || module.status === "completed" ? (
+        <CircleCheck className="text-solar relative size-9 shrink-0 transition duration-500 group-hover:scale-115" aria-hidden />
+      ) : module.status === "needs_revision" ? (
+        <RotateCcw className="text-coral relative size-9 shrink-0 transition duration-500 group-hover:scale-115" aria-hidden />
+      ) : (
+        <CirclePlay className="text-molten relative size-9 shrink-0 transition duration-500 group-hover:scale-115" aria-hidden />
+      )}
       <div className="min-w-0 flex-1">
         <h3 className="text-lg font-semibold">
           <Link href={`/learn/${module.skill}`} className="after:absolute after:inset-0 after:rounded-2xl">
@@ -57,6 +72,7 @@ function Module({ module }: { module: PlanModule }) {
           </span>
         </div>
       </div>
+      <ArrowRight className="text-solar size-5 shrink-0 -translate-x-3 opacity-0 transition duration-300 group-hover:translate-x-0 group-hover:opacity-100" aria-hidden />
     </li>
   );
 }
@@ -76,7 +92,11 @@ function PlanPage({ plan }: { plan: Plan }) {
         lead={
           <>
             {role && `For ${role}. `}
-            {plan.basis.kind === "selected" ? `Built from ${plural(plan.basis.jobs.length, "job you saved", "jobs you saved")}.` : plan.basis.jobs.length ? `Built from your ${plural(plan.basis.jobs.length, "closest match", "closest matches")}. Save jobs to make it more precise.` : "Built from the usual foundation for this role. Save jobs to make it precise."}
+            {plan.basis.kind === "selected"
+              ? `Built from ${plural(plan.basis.jobs.length, "job you saved", "jobs you saved")}.`
+              : plan.basis.jobs.length
+                ? `Built from your ${plural(plan.basis.jobs.length, "closest match", "closest matches")}. Save jobs to make it more precise.`
+                : "Built from the usual foundation for this role. Save jobs to make it precise."}
           </>
         }
         action={
@@ -87,13 +107,13 @@ function PlanPage({ plan }: { plan: Plan }) {
       />
       <div className="mb-6 flex items-center gap-4">
         <ProgressBar value={plan.progress} label="Plan progress" className="flex-1" />
-        <span className="font-semibold">{plan.progress}%</span>
+        <CountUp value={plan.progress} suffix="%" className="font-display text-2xl font-semibold" />
         <span className="text-muted hidden text-sm sm:inline">
           {plan.lessons_done} of {plan.lessons_total} steps
         </span>
       </div>
       {current ? (
-        <Neon tone="solar" className="mb-8 flex flex-wrap items-center gap-x-8 gap-y-4 p-6">
+        <Neon tone="solar" className="neon-live mb-8 flex flex-wrap items-center gap-x-8 gap-y-4 p-6">
           <div className="min-w-60 flex-1">
             <p className="text-solar font-semibold">Up next</p>
             <h2 className="mt-1 text-2xl font-semibold">{current.lesson?.title ?? current.name}</h2>
@@ -113,7 +133,7 @@ function PlanPage({ plan }: { plan: Plan }) {
       )}
       <div className="grid gap-6 lg:grid-cols-[15rem_1fr]">
         <nav aria-label="Phases">
-          <ol className="relative flex gap-2 overflow-x-auto pb-2 lg:block lg:space-y-1 lg:pb-0">
+          <ol className="relative flex gap-2 overflow-x-auto pb-2 lg:block lg:overflow-visible lg:space-y-1 lg:pb-0">
             {plan.phases.map((p) => (
               <li key={p.number} className="shrink-0">
                 <button
@@ -123,10 +143,25 @@ function PlanPage({ plan }: { plan: Plan }) {
                     setPhase(p.number);
                     setAll(false);
                   }}
-                  className={clsx("flex min-h-12 w-full items-center gap-3 rounded-2xl border px-3.5 text-left transition", !all && phase === p.number ? "border-solar/70 bg-solar/12" : "hover:bg-raised border-transparent")}
+                  className={clsx("press relative flex min-h-13 w-full items-center gap-3 rounded-2xl px-3.5 text-left transition", (all || phase !== p.number) && "hover:bg-raised/70")}
                 >
-                  <span className={clsx("grid size-7 shrink-0 place-items-center rounded-full border-2 text-xs font-bold", p.status === "done" ? "border-solar bg-solar text-void" : p.status === "current" ? "border-molten text-molten" : "border-line text-muted")}>{p.status === "done" ? <CircleCheck className="size-4" aria-label="Done" /> : plan.phases.indexOf(p) + 1}</span>
-                  <span className="font-medium whitespace-nowrap">{p.name}</span>
+                  {!all && phase === p.number && (
+                    <motion.span
+                      layoutId="phase"
+                      transition={{ type: "spring", stiffness: 360, damping: 32 }}
+                      className="border-solar/70 from-solar/22 to-infrared/12 absolute inset-0 rounded-2xl border bg-linear-to-r shadow-[0_0_26px_-8px_var(--color-molten)]"
+                      aria-hidden
+                    />
+                  )}
+                  <span
+                    className={clsx(
+                      "relative grid size-7 shrink-0 place-items-center rounded-full border-2 text-xs font-bold",
+                      p.status === "done" ? "border-solar bg-solar text-void" : p.status === "current" ? "border-molten bg-void text-molten next-phase" : "border-line bg-void text-muted",
+                    )}
+                  >
+                    {p.status === "done" ? <CircleCheck className="size-4" aria-label="Done" /> : plan.phases.indexOf(p) + 1}
+                  </span>
+                  <span className="relative font-medium whitespace-nowrap">{p.name}</span>
                 </button>
               </li>
             ))}
@@ -135,20 +170,30 @@ function PlanPage({ plan }: { plan: Plan }) {
             {all ? "Show one phase" : "See the complete roadmap"}
           </Button>
         </nav>
-        <div className="space-y-8">
-          {shown.map((p) => (
-            <section key={p.number}>
-              <h2 className="mb-3 text-2xl font-semibold">
-                Phase {plan.phases.indexOf(p) + 1}: {p.name}
-              </h2>
-              <ul className="space-y-3">
-                {p.modules.map((m) => (
-                  <Module key={m.skill} module={m} />
-                ))}
-              </ul>
-            </section>
-          ))}
-        </div>
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.div
+            key={all ? "all" : phase}
+            data-still={all ? undefined : ""}
+            initial={{ opacity: 0, x: 34 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: -24, transition: { duration: 0.14 } }}
+            transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+            className="space-y-8"
+          >
+            {shown.map((p) => (
+              <section key={p.number}>
+                <h2 className="mb-3 text-2xl font-semibold">
+                  Phase {plan.phases.indexOf(p) + 1}: {p.name}
+                </h2>
+                <ul className="space-y-3">
+                  {p.modules.map((m) => (
+                    <Module key={m.skill} module={m} />
+                  ))}
+                </ul>
+              </section>
+            ))}
+          </motion.div>
+        </AnimatePresence>
       </div>
       <p className="text-muted mt-8 text-sm">
         Version {plan.version}. {plan.reason} The remaining estimate for the whole plan is {plan.hours_low}-{plan.hours_high} study hours, based on planning assumptions.

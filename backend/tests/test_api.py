@@ -9,6 +9,7 @@ from docx import Document
 from pypdf import PdfWriter
 from sqlalchemy import func, select
 
+from app import cli
 from app.core.config import get_settings
 from app.db.base import utcnow
 from app.db.models import (
@@ -616,3 +617,12 @@ def test_saving_twice_at_the_same_moment_is_not_a_server_error():
     from app.main import already_there
 
     assert asyncio.run(already_there(None, IntegrityError("", {}, Exception()))).status_code == 409
+
+
+def test_a_lost_password_can_be_reset_on_the_server(member, capsys):
+    assert cli.reset_password("nobody@example.com") == 1
+    assert cli.reset_password("asha@example.com") == 0
+    password = capsys.readouterr().out.split("asha@example.com: ")[1].split()[0]
+    assert member.get("/api/v1/profile").status_code == 401, "older sessions end"
+    assert member.post("/api/v1/auth/login", json={"email": "asha@example.com", "password": "violet-harbor-42"}).status_code == 401
+    assert member.post("/api/v1/auth/login", json={"email": "asha@example.com", "password": password}).status_code == 200

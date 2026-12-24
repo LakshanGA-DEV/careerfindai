@@ -2,8 +2,9 @@
 
 import { CircleAlert, CircleCheck, CirclePlus, TrendingDown, TrendingUp } from "lucide-react";
 import { useParams, useSearchParams } from "next/navigation";
-import { Suspense } from "react";
-import { Badge, Disclosure, ErrorState, LinkButton, Loading, Neon, Panel, ProgressBar } from "@/components/ui/basics";
+import { Suspense, useEffect } from "react";
+import { sparks } from "@/components/motion/sparks";
+import { Badge, Disclosure, ErrorState, LinkButton, Loading, Neon, Panel, ProgressBar, Ring } from "@/components/ui/basics";
 import { Private } from "@/features/private";
 import { timeAgo } from "@/lib/format";
 import type { InterviewReport } from "@/lib/types";
@@ -29,6 +30,12 @@ function ReportContent() {
   const { id } = useParams<{ id: string }>();
   const params = useSearchParams();
   const { data, error, reload } = useData<InterviewReport>(`/interviews/${id}/report`);
+  const good = Boolean(data && data.report.overall >= 70);
+  useEffect(() => {
+    if (!good) return;
+    const timer = setTimeout(() => sparks(null, 90), 900);
+    return () => clearTimeout(timer);
+  }, [good]);
   if (error && !data) return <ErrorState message={error.message} retry={reload} />;
   if (!data) return <Loading />;
   const { report, previous } = data;
@@ -36,20 +43,17 @@ function ReportContent() {
   const revise = report.revise[0];
   return (
     <div className="mx-auto max-w-4xl space-y-5">
-      <Neon className="p-6 sm:p-8">
+      <Neon className="neon-live p-6 sm:p-8">
         <p className="text-muted">
           {data.mode_name}, {data.job?.title ?? data.role}
           {data.company && `, ${data.company.name}`}
         </p>
         <div className="mt-3 grid items-center gap-7 sm:grid-cols-[auto_1fr]">
-          <div>
-            <p className="font-display text-7xl leading-none font-semibold">
-              {report.overall}
-              <span className="text-muted text-2xl"> /100</span>
-            </p>
-            <h1 className="mt-2 text-xl font-semibold">Practice score</h1>
+          <div className="mx-auto">
+            <Ring value={report.overall} size={176} label="Practice score" />
+            <h1 className="mt-4 text-center text-xl font-semibold">Practice score</h1>
             {previous && (
-              <p className="mt-1 flex items-center gap-1.5 text-sm">
+              <p className="mt-1 flex items-center justify-center gap-1.5 text-sm">
                 {change >= 0 ? <TrendingUp className="text-solar size-4" aria-hidden /> : <TrendingDown className="text-coral size-4" aria-hidden />}
                 {change === 0 ? "Same as last time" : `${Math.abs(change)} ${change > 0 ? "higher" : "lower"} than last time`}
               </p>
@@ -95,7 +99,7 @@ function ReportContent() {
                   {q.prompt}
                 </>
               }
-              hint={q.skipped ? "Skipped" : String(q.score)}
+              hint={q.skipped ? "Skipped" : `${q.score} of 100`}
             >
               <div className="space-y-5">
                 {!q.skipped && (

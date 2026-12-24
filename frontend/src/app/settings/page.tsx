@@ -22,7 +22,12 @@ function Preferences({ profile, catalog }: { profile: Profile; catalog: Catalog 
     setBusy(true);
     try {
       await api("/profile/preferences", { method: "PUT", body: { ...form, salary_currency: undefined, target_date: form.target_date || null } });
-      if (profile.preferences.minutes_per_day !== form.minutes_per_day || String(profile.preferences.study_days) !== String(form.study_days) || profile.preferences.revision_day !== form.revision_day || String(profile.preferences.blocked_dates) !== String(form.blocked_dates))
+      if (
+        profile.preferences.minutes_per_day !== form.minutes_per_day ||
+        String(profile.preferences.study_days) !== String(form.study_days) ||
+        profile.preferences.revision_day !== form.revision_day ||
+        String(profile.preferences.blocked_dates) !== String(form.blocked_dates)
+      )
         await api("/planner/rebuild", { method: "POST" }).catch(() => undefined); // there may be no plan yet
       await refresh("/profile", "/matches", "/dashboard", "/planner", "/skill-gaps");
       toast("Settings saved.");
@@ -58,7 +63,14 @@ function Preferences({ profile, catalog }: { profile: Profile; catalog: Catalog 
           <Field label="Also allowed to work in" hint="Only choose countries where you already have the right to work.">
             {(ids) => (
               <Select {...ids} value="" onChange={(e) => e.target.value && set({ work_countries: [...new Set([...form.work_countries, e.target.value])] })}>
-                <option value="">{form.work_countries.filter((c) => c !== form.country).length ? form.work_countries.filter((c) => c !== form.country).map((c) => catalog.countries.find((x) => x.code === c)?.name).join(", ") : "Add a country"}</option>
+                <option value="">
+                  {form.work_countries.filter((c) => c !== form.country).length
+                    ? form.work_countries
+                        .filter((c) => c !== form.country)
+                        .map((c) => catalog.countries.find((x) => x.code === c)?.name)
+                        .join(", ")
+                    : "Add a country"}
+                </option>
                 {catalog.countries.map((c) => (
                   <option key={c.code} value={c.code}>
                     {c.name}
@@ -130,7 +142,12 @@ function Preferences({ profile, catalog }: { profile: Profile; catalog: Catalog 
           <Field label="Days I cannot study" hint={form.blocked_dates.length ? "Choose a date again to remove it." : "For exams, travel or family."}>
             {(ids) => (
               <>
-                <Input {...ids} type="date" value="" onChange={(e) => e.target.value && set({ blocked_dates: form.blocked_dates.includes(e.target.value) ? form.blocked_dates.filter((d) => d !== e.target.value) : [...form.blocked_dates, e.target.value].sort() })} />
+                <Input
+                  {...ids}
+                  type="date"
+                  value=""
+                  onChange={(e) => e.target.value && set({ blocked_dates: form.blocked_dates.includes(e.target.value) ? form.blocked_dates.filter((d) => d !== e.target.value) : [...form.blocked_dates, e.target.value].sort() })}
+                />
                 {form.blocked_dates.length > 0 && <span className="mt-2 block text-sm">{form.blocked_dates.join(", ")}</span>}
               </>
             )}
@@ -208,7 +225,21 @@ function Account() {
           </Button>
         </div>
       </Panel>
-      <Dialog open={deleting} onClose={() => setDeleting(false)} title="Delete your account?" footer={<><Button look="quiet" onClick={() => setDeleting(false)}>Keep my account</Button><Button look="danger" disabled={!password} onClick={remove}>Delete everything</Button></>}>
+      <Dialog
+        open={deleting}
+        onClose={() => setDeleting(false)}
+        title="Delete your account?"
+        footer={
+          <>
+            <Button look="quiet" onClick={() => setDeleting(false)}>
+              Keep my account
+            </Button>
+            <Button look="danger" disabled={!password} onClick={remove}>
+              Delete everything
+            </Button>
+          </>
+        }
+      >
         <p className="text-muted mb-4">Your profile, documents, plan, interviews and applications are removed for good. This cannot be undone.</p>
         <Field label="Your password" error={deleteError}>
           {(ids) => <Input {...ids} type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />}

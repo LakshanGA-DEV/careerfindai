@@ -73,7 +73,7 @@ def _next_action(db: Db, user_id: str, plan: dict | None, active: InterviewSessi
         return _action("interview", "Try a practice interview", "You have learned enough to test it in conversation.", "Start interview", "/interviews")
     if plan["current"]:
         lesson = plan["current"]["lesson"]
-        title = lesson["title"] if lesson else f"Continue {plan['current']['name']}"
+        title = lesson["title"] if lesson else f"Continue {SKILL_BY_KEY[plan['current']['skill']].inline}"
         return _action("lesson", title, plan["current"]["why"], "Continue learning", f"/learn/{plan['current']['skill']}")
     return _action("apply", "Your plan is complete", "Look at new matches or practise with a specific job.", "See my matches", "/match")
 
@@ -110,7 +110,7 @@ def dashboard(db: Db, user: CurrentUser) -> dict:
         "plan": {k: plan[k] for k in ("progress", "current", "lessons_done", "lessons_total")} if plan else None,
         "today": [{"id": t.id, "title": t.title, "minutes": t.minutes, "status": t.status, "skill": t.skill_key, "kind": t.kind} for t in due],
         "interviews": [{"id": s.id, "mode": s.mode, "score": s.overall_score, "at": s.finished_at} for s in interviews],
-        "saved": saved, "applications": db.scalar(select(func.count()).select_from(Application).where(Application.user_id == user.id)) or 0,
+        "saved": saved, "checks": db.scalar(select(func.count()).select_from(AssessmentAttempt).where(AssessmentAttempt.user_id == user.id)) or 0, "applications": db.scalar(select(func.count()).select_from(Application).where(Application.user_id == user.id)) or 0,
     }
 
 

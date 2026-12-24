@@ -119,8 +119,13 @@ def firm_part(sentence: str) -> str:
     return _OPTIONAL_AFTER.sub(" ", sentence)
 
 
+# Some employers write everything in lower case, so a small letter can start a sentence too, but not after "e.g.".
+_NOT_AN_END = "".join(rf"(?<!\b{word})" for word in ("e\\.g", "i\\.e", "etc", "vs", "inc", "incl", "approx", "min", "max", "sr", "jr", "no", "yrs"))
+_SENTENCE_END = re.compile(rf"(?<=[a-z0-9)])\.\s+(?=[A-Z])|(?<=[a-z0-9)]){_NOT_AN_END}\.\s+(?=[a-z])|;\s+")
+
+
 def _sentences(line: str) -> list[str]:
-    return [s for s in re.split(r"(?<=[a-z0-9)])\.\s+(?=[A-Z])|;\s+", line) if s.strip()]
+    return [s for s in _SENTENCE_END.split(line) if s.strip()]
 
 
 def _alternatives(sentence: str, keys: set[str]) -> set[str]:

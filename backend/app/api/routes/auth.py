@@ -81,7 +81,7 @@ def _start_session(db: Db, response: Response, user: User) -> None:
     )
 
 
-@router.post("/signup", status_code=201, dependencies=[limit("signup", 10, 3600)])
+@router.post("/signup", status_code=201, dependencies=[limit("signup", 40, 3600)])
 def sign_up(body: SignUp, response: Response, db: Db) -> UserOut:
     user = User(email=body.email.lower(), name=body.name, password_hash=hash_password(body.password))
     db.add(user)

@@ -1,5 +1,6 @@
 "use client";
 
+import { Eye, EyeOff } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
@@ -24,6 +25,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
 
+  const [visible, setVisible] = useState(false);
   const submit = async (form: FormData) => {
     const name = String(form.get("name") ?? "").trim();
     const email = String(form.get("email") ?? "").trim();
@@ -50,7 +52,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
 
   return (
     <div className="mx-auto max-w-md pt-6 sm:pt-12">
-      <Neon className="p-6 sm:p-8">
+      <Neon className="neon-live p-6 sm:p-8">
         <h1 className="text-3xl font-semibold">{isSignup ? "Create your account" : "Welcome back"}</h1>
         <p className="text-muted mt-2">{isSignup ? "It keeps your profile, plan and progress together. Free, with no card needed." : "Sign in to continue where you stopped."}</p>
         <form
@@ -70,7 +72,14 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
             {(ids) => <Input {...ids} name="email" type="email" autoComplete="email" inputMode="email" />}
           </Field>
           <Field label="Password" error={errors.password} hint={isSignup ? "At least 10 characters. A few unrelated words work well." : undefined}>
-            {(ids) => <Input {...ids} name="password" type="password" autoComplete={isSignup ? "new-password" : "current-password"} />}
+            {(ids) => (
+              <span className="relative block">
+                <Input {...ids} name="password" type={visible ? "text" : "password"} className="!pr-13" autoComplete={isSignup ? "new-password" : "current-password"} />
+                <button type="button" aria-label={visible ? "Hide what I type" : "Show what I type"} aria-pressed={visible} onClick={() => setVisible(!visible)} className="text-muted hover:text-soft absolute inset-y-0 right-0 grid w-12 place-items-center">
+                  {visible ? <EyeOff className="size-5" aria-hidden /> : <Eye className="size-5" aria-hidden />}
+                </button>
+              </span>
+            )}
           </Field>
           {errors.form && (
             <p role="alert" className="text-[#ff8fa3]">
@@ -81,9 +90,10 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
             {isSignup ? "Create account" : "Sign in"}
           </Button>
         </form>
+        {!isSignup && <p className="text-muted mt-4 text-center text-sm">Lost your password? Whoever runs this site can set a new one for you.</p>}
         <p className="text-muted mt-6 text-center">
           {isSignup ? "Already have an account?" : "New here?"}{" "}
-          <Link className="text-solar font-medium hover:underline" href={`${isSignup ? "/login" : "/signup"}?next=${encodeURIComponent(next)}`}>
+          <Link className="text-solar font-medium underline decoration-solar/45 underline-offset-3 transition hover:decoration-solar" href={`${isSignup ? "/login" : "/signup"}?next=${encodeURIComponent(next)}`}>
             {isSignup ? "Sign in" : "Create an account"}
           </Link>
         </p>
