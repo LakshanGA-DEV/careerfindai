@@ -1,6 +1,7 @@
 import pytest
 
 from app.data.interview_bank import SYSTEM_DESIGN, TECHNICAL
+from app.data.places import covers
 from app.data.roles import classify_role
 from app.data.skills import SKILLS
 from app.modules.interviews.evaluate import evaluate_knowledge
@@ -171,3 +172,13 @@ def test_every_model_answer_satisfies_its_own_rubric():
         rubric = {"points": [{"label": label, "pattern": p} for label, p in q.points], "traps": [{"pattern": p, "correction": c} for p, c in q.traps], "model": q.model}
         result = evaluate_knowledge(q.model, rubric)
         assert result["feedback"]["missing"] == [] and result["feedback"]["incorrect"] == [], q.key
+
+
+@pytest.mark.parametrize("text,code", [("Belgrade, Serbia", "RS"), ("Budapest, Hungary", "HU"), ("Remote - Peru", "PE"), ("Istanbul, Turkey", "TR"), ("Atlanta, Georgia", "US")])
+def test_less_common_countries_are_known(text, code):
+    assert [c for c, _ in parse_places(text)] == [code]
+
+
+def test_remote_regions_include_the_newer_countries():
+    assert covers("*M", "PE") and covers("*A", "KH") and covers("*E", "RS")
+    assert not covers("*E", "PE") and not covers("*E", "MM") and not covers("*A", "RS")

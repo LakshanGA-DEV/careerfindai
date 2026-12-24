@@ -45,7 +45,7 @@ These are checked apart from the score, so a good score cannot hide them: work p
 
 | Group | Rule |
 | --- | --- |
-| Accessible | Score of 70 or more, at least 65% of required skills covered, no experience gap |
+| Accessible | Score of 70 or more, at least 65% of required skills covered, no experience gap, and a listing that says which level it is for |
 | Target | Score of 50 or more, at least 35% covered, gap of 1.5 years or less |
 | Reach | Everything else, and every blocked job |
 

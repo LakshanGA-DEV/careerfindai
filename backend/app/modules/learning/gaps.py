@@ -147,7 +147,7 @@ def build_report(candidate: Candidate, jobs: list[JobListing], demand: dict[str,
 def explain(row: dict) -> str:
     where = ", ".join(dict.fromkeys(j["company"] for j in row["jobs"][:3]))
     if row["from_baseline"] and not row["required_count"]:
-        return "Part of the usual foundation for your target role. Select real jobs to replace this with evidence."
+        return "Part of the usual foundation for your target role."
     parts = []
     if row["required_count"]:
         noun = "job" if row["job_count"] == 1 else "jobs"

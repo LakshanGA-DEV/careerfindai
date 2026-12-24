@@ -281,7 +281,7 @@ def _eligibility(job: Job, candidate: Candidate, gap: float) -> tuple[str, list[
     return ("blocked" if "fail" in statuses else "check" if "check" in statuses else "eligible"), checks
 
 
-def _readiness(score: int, technical: dict, gap: float, eligibility: str) -> tuple[str, str]:
+def _readiness(score: int, technical: dict, gap: float, eligibility: str, level_known: bool) -> tuple[str, str]:
     coverage = technical["coverage"]
     if eligibility == "blocked":
         return "reach", "A stated requirement is not met today, so this is a longer-term goal."
@@ -290,6 +290,8 @@ def _readiness(score: int, technical: dict, gap: float, eligibility: str) -> tup
             return "target", "The listing names no required skills, so it is kept as a cautious Target."
         return "reach", "The listing gives too little detail to call this closer than Reach."
     if score >= ACCESSIBLE_SCORE and coverage >= ACCESSIBLE_COVERAGE and gap == 0:
+        if not level_known:
+            return "target", "You cover the skills it names, but the listing does not say how much experience it needs. Read it closely."
         return "accessible", "You already cover most required skills and the experience asked for."
     if score >= TARGET_SCORE and coverage >= TARGET_COVERAGE and gap <= TARGET_MAX_GAP_YEARS:
         return "target", "You have a solid base here and a manageable list of gaps to close."
@@ -322,7 +324,7 @@ def match(job: Job, candidate: Candidate, weights: MatchWeights) -> dict:
     score = round(100 * sum(s * w for s, w in active.values()) / total_weight)
 
     eligibility, checks = _eligibility(job, candidate, experience["gap"])
-    readiness, reason = _readiness(score, technical, experience["gap"], eligibility)
+    readiness, reason = _readiness(score, technical, experience["gap"], eligibility, experience["stated"] or job.seniority in ASSUMED_YEARS)
     known = len(technical["required"]) + len(technical["preferred"])
     confidence = "low" if technical["score"] is None or job.partial else "medium" if known < 4 or not experience["stated"] else "high"
     return {

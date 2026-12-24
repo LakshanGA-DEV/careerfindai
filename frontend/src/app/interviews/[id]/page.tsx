@@ -32,7 +32,14 @@ function Timer({ seconds }: { seconds: number }) {
   );
 }
 
-const show = (value: unknown) => JSON.stringify(value);
+/** Writes a test value the way Python would. */
+function show(value: unknown): string {
+  if (value === null) return "None";
+  if (typeof value === "boolean") return value ? "True" : "False";
+  if (Array.isArray(value)) return `[${value.map(show).join(", ")}]`;
+  if (typeof value === "object") return `{${Object.entries(value as object).map(([k, v]) => `${JSON.stringify(k)}: ${show(v)}`).join(", ")}}`;
+  return JSON.stringify(value);
+}
 
 function Coding({ problem, code, onCode, run, onRun, busy }: { problem: CodeProblem; code: string; onCode: (code: string) => void; run: RunResult | null; onRun: () => void; busy: boolean }) {
   const passed = run?.results.filter((r) => r.passed).length ?? 0;
