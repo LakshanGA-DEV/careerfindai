@@ -75,6 +75,7 @@ def check_links() -> int:
             row.last_checked_at, row.last_check_status = utcnow(), status or 599
             if status in (0, 404, 410) or status >= 500:
                 broken += 1
+                row.active = status not in (404, 410)  # a removed page is hidden until an administrator shows it again
                 print(f"BROKEN {status} {row.skill_key} {row.url}")
         for company, status in zip(companies, careers, strict=True):
             if 200 <= status < 400:

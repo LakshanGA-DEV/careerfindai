@@ -111,7 +111,7 @@ Matching, plans and interview reviews use fixed rules, so the same input always 
 ## Tests
 
 ```bash
-cd backend && pytest                      # 252 tests, also run on PostgreSQL
+cd backend && pytest                      # 253 tests, also run on PostgreSQL
 cd frontend && npm test                   # 24 unit tests
 npm run build && npm run e2e              # 21 browser tests with accessibility and phone checks
 ```

@@ -571,3 +571,14 @@ def test_default_study_week_includes_revision(client):
     body.pop("salary_currency")
     assert client.put(f"{V1}/profile/preferences", json=body).status_code == 204
     assert client.get(f"{V1}/profile").json()["preferences"]["revision_day"] is None  # Saturday is not a study day
+
+
+def test_removed_learning_pages_are_hidden(client, monkeypatch):
+    from app import cli
+
+    monkeypatch.setattr(cli, "_status", lambda url: 404 if "docs.spring.io" in url else 0 if "mit.edu" in url else 200)
+    assert cli.check_links() == 0
+    sign_up(client)
+    quick_start(client)
+    assert client.get(f"{V1}/lessons/spring").json()["resources"] == []
+    assert client.get(f"{V1}/lessons/distributed-systems").json()["resources"]  # one failed request does not hide a page
