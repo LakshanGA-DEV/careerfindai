@@ -11,24 +11,47 @@ from app.db.base import new_id, utcnow
 from app.db.models import AssessmentAttempt, CandidateSkill, SkillEvidence
 from app.modules.matching.service import touch_profile
 
+CHECK_LENGTH = 6
 
-def _shuffled(skill: str, seed: str) -> list[tuple[int, list[str]]]:
-    """Question order and option order for one attempt. The seed makes marking reproducible."""
+
+def _shuffled(skill: str, seed: str, seen: frozenset[int] = frozenset()) -> list[tuple[int, list[str]]]:
+    """Questions and option order for one attempt. The same seed and history always give the same check.
+
+    Questions from the last attempt come back only when the pool is too small. Easy, middle and hard ones are mixed.
+    """
     rng = random.Random(f"{skill}:{seed}")
-    order = list(range(len(QUIZZES[skill])))
-    rng.shuffle(order)
+    pool = QUIZZES[skill]
+    by_level: dict[int, list[int]] = {}
+    for index in sorted(range(len(pool)), key=lambda _: rng.random()):
+        by_level.setdefault(pool[index][0], []).append(index)
+    for group in by_level.values():
+        group.sort(key=lambda index: index in seen)
+    chosen: list[int] = []
+    for level, wanted in ((3, 2), (1, 1), (2, CHECK_LENGTH)):
+        chosen += by_level.get(level, [])[:wanted]
+    left = sorted((i for i in range(len(pool)) if i not in chosen), key=lambda index: (index in seen, rng.random()))
+    chosen = (chosen + left)[:CHECK_LENGTH]
+    chosen.sort(key=lambda index: (pool[index][0], rng.random()))
     result = []
-    for index in order:
-        _, _, correct, wrong, _ = QUIZZES[skill][index]
+    for index in chosen:
+        _, _, correct, wrong, _ = pool[index]
         options = [correct, *wrong]
         rng.shuffle(options)
         result.append((index, options))
     return result
 
 
-def build_check(skill: str) -> dict:
+def _last_seen(db: Session, user_id: str, skill: str) -> frozenset[int]:
+    answers = db.scalar(
+        select(AssessmentAttempt.answers).where(AssessmentAttempt.user_id == user_id, AssessmentAttempt.skill_key == skill)
+        .order_by(AssessmentAttempt.created_at.desc()).limit(1)
+    )
+    return frozenset(a["id"] for a in answers or [])
+
+
+def build_check(db: Session, user_id: str, skill: str) -> dict:
     seed = new_id()[:12]
-    questions = [{"id": index, "question": QUIZZES[skill][index][1], "options": options} for index, options in _shuffled(skill, seed)]
+    questions = [{"id": index, "question": QUIZZES[skill][index][1], "options": options} for index, options in _shuffled(skill, seed, _last_seen(db, user_id, skill))]
     return {"skill": skill, "name": SKILL_BY_KEY[skill].name, "seed": seed, "questions": questions}
 
 
@@ -43,7 +66,7 @@ def level_from_result(answers: list[dict]) -> int:
 
 def mark_check(db: Session, user_id: str, skill: str, seed: str, choices: dict[int, str]) -> AssessmentAttempt:
     answers = []
-    for index, _options in _shuffled(skill, seed):
+    for index, _options in _shuffled(skill, seed, _last_seen(db, user_id, skill)):
         level, question, correct, _, explanation = QUIZZES[skill][index]
         choice = choices.get(index, "")
         answers.append({"id": index, "level": level, "question": question, "chosen": choice, "answer": correct, "correct": choice == correct, "explanation": explanation})
@@ -54,6 +77,9 @@ def mark_check(db: Session, user_id: str, skill: str, seed: str, choices: dict[i
     )
     db.add(attempt)
     row = db.scalar(select(CandidateSkill).where(CandidateSkill.user_id == user_id, CandidateSkill.skill_key == skill))
+    if row is None and level == 0:
+        db.commit()  # a check that shows nothing does not add a skill to the profile
+        return attempt
     if row is None:
         row = CandidateSkill(user_id=user_id, skill_key=skill, claimed_level=max(1, min(level, 2)), source="assessment")
         db.add(row)

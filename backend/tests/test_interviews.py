@@ -1,7 +1,11 @@
+import copy
+import re
+
 import pytest
 
 from app.data.coding_problems import PROBLEMS
 from app.data.interview_bank import ALL_QUESTIONS
+from app.data.skills import SKILL_BY_KEY
 from app.modules.interviews.evaluate import (
     evaluate_behavioural,
     evaluate_coding,
@@ -188,3 +192,21 @@ def test_other_stages_start(member, mode, stage):
 
 def test_labels_keep_acronyms_inside_a_sentence():
     assert [mid_sentence(x) for x in ("INNER keeps only matches", "Constant time", "SQL joins")] == ["INNER keeps only matches", "constant time", "SQL joins"]
+
+
+@pytest.mark.parametrize("problem", PROBLEMS, ids=lambda p: p.key)
+def test_every_model_solution_passes_its_own_tests(problem):
+    scope: dict = {}
+    exec(problem.solution, scope)  # our own catalogue, never a visitor's code
+    for given, expected in (*problem.examples, *problem.tests):
+        assert scope[problem.function](*copy.deepcopy(given)) == expected
+    assert problem.function in problem.starter and problem.skill in SKILL_BY_KEY
+    explanation = problem.approach.lower()
+    assert re.search(problem.time, explanation), "the model explanation names its own time cost"
+
+
+def test_starters_do_not_pass_by_accident():
+    for problem in PROBLEMS:
+        scope: dict = {}
+        exec(problem.starter, scope)
+        assert any(scope[problem.function](*copy.deepcopy(given)) != expected for given, expected in problem.tests), problem.key

@@ -22,7 +22,7 @@ from app.db.models import (
 )
 from app.integrations.job_sources.adapters import PROVIDERS
 from app.integrations.job_sources.base import ProviderError
-from app.modules.jobs.ingest import open_job_count, verify_listing
+from app.modules.jobs.ingest import open_job_count, still_open, verify_listing
 from app.modules.jobs.views import JobCard, JobDetail, job_card, job_detail
 from app.modules.learning import estimator
 from app.modules.learning.gaps import analyse
@@ -84,7 +84,7 @@ class Filters:
         self.category, self.company = category, company
 
     def apply(self, query: Select) -> Select:
-        query = query.where(JobListing.expired_at.is_(None), JobListing.duplicate_of_id.is_(None))
+        query = query.where(still_open())
         if self.q:
             pattern = "%" + self.q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
             query = query.where(or_(JobListing.title.ilike(pattern, escape="\\"), Company.name.ilike(pattern, escape="\\")))

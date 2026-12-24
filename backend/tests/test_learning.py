@@ -147,7 +147,7 @@ def answers_for(client, skill, right: int):
 
 def test_check_never_sends_the_answer(member):
     check = member.get("/api/v1/assessments/sql").json()
-    assert set(check["questions"][0]) == {"id", "question", "options"} and len(check["questions"]) == 5
+    assert set(check["questions"][0]) == {"id", "question", "options"} and len(check["questions"]) == 6
 
 
 def test_plan_comes_from_selected_jobs(synced, member):
@@ -177,7 +177,7 @@ def test_passing_a_check_confirms_the_level_and_raises_the_match(synced, member)
         return next(i["match"]["score"] for i in member.get("/api/v1/matches").json()["items"] if i["job"]["title"] == "Backend Engineer")
 
     before = score()
-    result = answers_for(member, "sql", 5)
+    result = answers_for(member, "sql", 6)
     assert result["passed"] and result["level"] == "Advanced"
     skill = next(s for s in member.get("/api/v1/profile").json()["skills"] if s["skill"] == "sql")
     assert skill["claimed"] == 2 and skill["assessed"] == 3 and skill["evidence"][0]["kind"] == "assessment"
@@ -225,3 +225,32 @@ def test_plan_without_role_is_refused(client):
 
     sign_up(client)
     assert client.post("/api/v1/curriculum").status_code == 400
+
+
+def test_a_second_check_brings_other_questions(member):
+    first = {q["id"] for q in member.get("/api/v1/assessments/python").json()["questions"]}
+    answers_for(member, "python", 0)
+    last = {a["id"] for a in member.get("/api/v1/lessons/python").json()["attempts"][0].get("answers", [])} or None
+    second = {q["id"] for q in member.get("/api/v1/assessments/python").json()["questions"]}
+    assert first and second and (last is None or len(second & last) < 6)
+
+
+def test_failing_a_check_does_not_add_the_skill(member):
+    answers_for(member, "kubernetes", 0)
+    assert "kubernetes" not in {s["skill"] for s in member.get("/api/v1/profile").json()["skills"]}
+
+
+def test_the_right_answer_is_not_the_longest_more_often_than_by_chance():
+    questions = [q for pool in QUIZZES.values() for q in pool]
+    assert sum(len(q[2]) > max(map(len, q[3])) for q in questions) / len(questions) < 0.3
+    assert all(len({q[2], *q[3]}) == 4 for q in questions)
+    for topic, pool in QUIZZES.items():
+        assert len({q[1] for q in pool}) == len(pool) >= 6, topic
+        assert {q[0] for q in pool} == {1, 2, 3}, topic
+
+
+def test_today_follows_the_persons_time_zone(member):
+    """Kiritimati is a day ahead of Pago Pago for part of every day, and never on the same clock."""
+    days = {zone: member.get("/api/v1/planner", headers={"X-Timezone": zone}).json()["today"] for zone in ("Pacific/Kiritimati", "Pacific/Pago_Pago")}
+    assert days["Pacific/Kiritimati"] > days["Pacific/Pago_Pago"]
+    assert member.get("/api/v1/planner", headers={"X-Timezone": "../../etc/passwd"}).status_code == 200

@@ -12,6 +12,7 @@ from app.api.deps import CurrentUser, Db, limit, owned
 from app.api.routes.jobs import _LOAD, _brief, load_job
 from app.api.routes.profile import read_profile
 from app.api.routes.tracking import list_applications
+from app.core.clock import local_day, today
 from app.data.roles import ROLE_BY_KEY
 from app.data.skills import LEVELS, SKILL_BY_KEY
 from app.db.base import utcnow
@@ -29,6 +30,7 @@ from app.db.models import (
     SavedJob,
     UploadedDocument,
 )
+from app.modules.jobs.ingest import still_open
 from app.modules.jobs.views import job_card
 from app.modules.learning.curriculum import active_plan, plan_view
 from app.modules.learning.gaps import analyse
@@ -43,8 +45,8 @@ _LEARNING_EVENTS = ("lesson_completed", "assessment_taken", "interview_completed
 def _streak(db: Db, user_id: str) -> int:
     """Days in a row with real learning activity, ending today or yesterday."""
     stamps = db.scalars(select(ProductEvent.created_at).where(ProductEvent.user_id == user_id, ProductEvent.name.in_(_LEARNING_EVENTS), ProductEvent.created_at > utcnow() - timedelta(days=120)))
-    days = {s.astimezone().date() for s in stamps}
-    day = date.today() if date.today() in days else date.today() - timedelta(days=1)
+    days = {local_day(s) for s in stamps}
+    day = today() if today() in days else today() - timedelta(days=1)
     count = 0
     while day in days:
         count += 1
@@ -64,7 +66,7 @@ def _next_action(db: Db, user_id: str, plan: dict | None, active: InterviewSessi
         return _action("match", "Choose jobs you like", "Save one or two jobs. Your learning plan is then built from what they really ask for.", "See my matches", "/match")
     if plan is None:
         return _action("plan", "Create your learning plan", "It takes one press and uses your skill gaps.", "Create my plan", "/learn")
-    missed = missed_tasks(db, user_id, date.today())
+    missed = missed_tasks(db, user_id, today())
     if missed >= 3:
         return _action("planner", "Reset your week", f"{missed} planned sessions were missed. Move them forward in one step.", "Open planner", "/learn/planner")
     if plan["lessons_done"] >= 3 and interviews == 0:
@@ -82,8 +84,8 @@ def dashboard(db: Db, user: CurrentUser) -> dict:
     profile = read_profile(user, db)
     plan_row = active_plan(db, user.id)
     plan = plan_view(db, user.id, plan_row) if plan_row else None
-    base = select(MatchResult).join(JobListing, JobListing.id == MatchResult.job_id).where(MatchResult.user_id == user.id, MatchResult.in_region.is_(True), MatchResult.role_fit >= 0.5)
-    counts = dict(db.execute(select(MatchResult.readiness, func.count()).where(MatchResult.user_id == user.id, MatchResult.in_region.is_(True), MatchResult.role_fit >= 0.5).group_by(MatchResult.readiness)).all())
+    base = select(MatchResult).join(JobListing, JobListing.id == MatchResult.job_id).where(MatchResult.user_id == user.id, MatchResult.in_region.is_(True), MatchResult.role_fit >= 0.5, still_open())
+    counts = dict(db.execute(select(MatchResult.readiness, func.count()).join(JobListing, JobListing.id == MatchResult.job_id).where(still_open(), MatchResult.user_id == user.id, MatchResult.in_region.is_(True), MatchResult.role_fit >= 0.5).group_by(MatchResult.readiness)).all())
     # A balanced mix: the best few of each group, instead of only the easiest.
     picks: list[dict] = []
     for readiness, take in (("accessible", 2), ("target", 2), ("reach", 1)):
@@ -95,7 +97,7 @@ def dashboard(db: Db, user: CurrentUser) -> dict:
     active = db.scalar(select(InterviewSession).where(InterviewSession.user_id == user.id, InterviewSession.status == "active").order_by(InterviewSession.started_at.desc()))
     saved = db.scalar(select(func.count()).select_from(SavedJob).where(SavedJob.user_id == user.id)) or 0
     gaps = analyse(db, user.id)
-    today = db.scalars(select(PlannerTask).where(PlannerTask.user_id == user.id, PlannerTask.day == date.today()).order_by(PlannerTask.position)).all()
+    due = db.scalars(select(PlannerTask).where(PlannerTask.user_id == user.id, PlannerTask.day == today()).order_by(PlannerTask.position)).all()
     return {
         "name": user.name.split()[0], "role": profile["roles"][0] if profile["roles"] else None, "completeness": profile["completeness"], "streak": _streak(db, user.id),
         "next_action": _next_action(db, user.id, plan, active, saved, len(interviews), sum(counts.values())),
@@ -106,7 +108,7 @@ def dashboard(db: Db, user: CurrentUser) -> dict:
         },
         "match_counts": {k: counts.get(k, 0) for k in ("reach", "target", "accessible")}, "picks": picks,
         "plan": {k: plan[k] for k in ("progress", "current", "lessons_done", "lessons_total")} if plan else None,
-        "today": [{"id": t.id, "title": t.title, "minutes": t.minutes, "status": t.status, "skill": t.skill_key, "kind": t.kind} for t in today],
+        "today": [{"id": t.id, "title": t.title, "minutes": t.minutes, "status": t.status, "skill": t.skill_key, "kind": t.kind} for t in due],
         "interviews": [{"id": s.id, "mode": s.mode, "score": s.overall_score, "at": s.finished_at} for s in interviews],
         "saved": saved, "applications": db.scalar(select(func.count()).select_from(Application).where(Application.user_id == user.id)) or 0,
     }
@@ -123,11 +125,11 @@ def progress(db: Db, user: CurrentUser) -> dict:
     since = utcnow() - timedelta(days=56)
     events = db.execute(select(ProductEvent.name, ProductEvent.created_at).where(ProductEvent.user_id == user.id, ProductEvent.name.in_(_LEARNING_EVENTS), ProductEvent.created_at >= since)).all()
     weeks: dict[date, int] = {}
-    monday = date.today() - timedelta(days=date.today().weekday())
+    monday = today() - timedelta(days=today().weekday())
     for offset in range(7, -1, -1):
         weeks[monday - timedelta(weeks=offset)] = 0
     for _, at in events:
-        day = at.astimezone().date()
+        day = local_day(at)
         start = day - timedelta(days=day.weekday())
         if start in weeks:
             weeks[start] += 1

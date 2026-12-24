@@ -1,4 +1,3 @@
-from datetime import date
 from typing import Literal
 
 from fastapi import APIRouter, HTTPException
@@ -8,6 +7,7 @@ from sqlalchemy.orm import selectinload
 
 from app.api.deps import CurrentUser, Db, limit, owned, track
 from app.api.routes.jobs import load_job
+from app.core.clock import today
 from app.data.coding_problems import PROBLEM_BY_KEY
 from app.data.roles import ROLE_BY_KEY
 from app.data.skills import SKILL_BY_KEY
@@ -163,7 +163,7 @@ def finish_interview(session_id: str, db: Db, user: CurrentUser) -> dict:
         after = adapt_plan(db, user.id, "Your interview practice showed something to work on.")
         changed = bool(before and after and before.id != after.id)
         if changed:
-            rebuild_schedule(db, user.id, date.today())
+            rebuild_schedule(db, user.id, today())
     return _header(db, session) | {"plan_changed": changed}
 
 

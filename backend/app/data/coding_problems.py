@@ -2,6 +2,8 @@
 
 from dataclasses import dataclass
 
+from app.data.coding_problems_more import MORE
+
 
 @dataclass(frozen=True)
 class CodingProblem:
@@ -74,7 +76,7 @@ PROBLEMS: list[CodingProblem] = [
         (([[[1, 1, 0], [0, 0, 0], [0, 1, 1]]], 2), ([[[1, 0, 1]]], 2)),
         (([[]], 0), ([[[1, 1], [1, 1]]], 1), ([[[1, 0], [0, 1]]], 2)),
         r"rows|cells|m ?[*x×] ?n|o\(n\)|o\(mn\)", r"rows|cells|stack|queue|visited|m ?[*x×] ?n|recurs",
-        "Scan the grid. When you meet unvisited land, count it and flood fill the whole island with a stack or queue. Every cell is visited a constant number of times.",
+        "Scan the grid. When you meet unvisited land, count it and flood fill the whole island with a stack or queue. Every cell is visited a constant number of times. Each cell is visited once, so time and space are O(rows x columns).",
         "def count_islands(grid):\n    seen, count = set(), 0\n    for r, row in enumerate(grid):\n        for c, cell in enumerate(row):\n            if not cell or (r, c) in seen:\n                continue\n            count += 1\n            stack = [(r, c)]\n            seen.add((r, c))\n            while stack:\n                y, x = stack.pop()\n                for ny, nx in ((y+1, x), (y-1, x), (y, x+1), (y, x-1)):\n                    if 0 <= ny < len(grid) and 0 <= nx < len(row) and grid[ny][nx] and (ny, nx) not in seen:\n                        seen.add((ny, nx))\n                        stack.append((ny, nx))\n    return count\n",
     ),
     CodingProblem(
@@ -90,4 +92,5 @@ PROBLEMS: list[CodingProblem] = [
     ),
 ]
 
+PROBLEMS += [CodingProblem(*fields) for fields in MORE]
 PROBLEM_BY_KEY = {p.key: p for p in PROBLEMS}

@@ -6,6 +6,7 @@ from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import select
 
 from app.api.deps import CurrentUser, Db, limit, owned, track
+from app.core.clock import today
 from app.data.lessons import LESSONS
 from app.data.project_ideas import recommend_projects
 from app.data.quizzes import QUIZZES
@@ -79,7 +80,7 @@ def create_plan(db: Db, user: CurrentUser) -> dict:
         raise HTTPException(400, str(error)) from error
     track(db, user.id, "plan_generated")
     db.commit()
-    rebuild_schedule(db, user.id, date.today())
+    rebuild_schedule(db, user.id, today())
     return plan_view(db, user.id, plan)
 
 
@@ -190,7 +191,7 @@ def _has_check(skill: str) -> str:
 
 @router.get("/assessments/{skill}")
 def read_check(skill: str, db: Db, user: CurrentUser) -> dict:
-    return build_check(_has_check(skill))
+    return build_check(db, user.id, _has_check(skill))
 
 
 @router.post("/assessments/{skill}", status_code=201, dependencies=[limit("check", 60, 3600)])
@@ -203,7 +204,7 @@ def submit_check(skill: str, body: CheckAnswers, db: Db, user: CurrentUser) -> d
     after = adapt_plan(db, user.id, f"Your {name} check scored {attempt.score} percent.")
     changed = bool(after and before and after.id != before.id)
     if changed:
-        rebuild_schedule(db, user.id, date.today())
+        rebuild_schedule(db, user.id, today())
     return {
         "id": attempt.id, "score": attempt.score, "correct": attempt.correct, "total": attempt.total, "level": LEVELS[attempt.assessed_level],
         "passed": attempt.score >= PASS_SCORE, "answers": attempt.answers, "plan_changed": changed,
@@ -231,8 +232,8 @@ def _task_out(task: PlannerTask) -> dict:
 
 @router.get("/planner")
 def read_planner(db: Db, user: CurrentUser, start: date | None = None, days: Annotated[int, Query(ge=1, le=42)] = 7) -> dict:
-    today = date.today()
-    first = start or today - timedelta(days=today.weekday())
+    now = today()
+    first = start or now - timedelta(days=now.weekday())
     tasks = db.scalars(select(PlannerTask).where(PlannerTask.user_id == user.id, PlannerTask.day >= first, PlannerTask.day < first + timedelta(days=days)).order_by(PlannerTask.day, PlannerTask.position)).all()
     preferences = db.get(CandidatePreferences, user.id)
     plan = active_plan(db, user.id)
@@ -240,9 +241,9 @@ def read_planner(db: Db, user: CurrentUser, start: date | None = None, days: Ann
     weekly = estimator.weekly_hours(preferences.minutes_per_day, preferences.study_days)
     weeks_left = None
     if preferences.target_date:
-        weeks_left = round((preferences.target_date - today).days / 7, 1)
+        weeks_left = round((preferences.target_date - now).days / 7, 1)
     return {
-        "today": today, "start": first, "days": days, "tasks": [_task_out(t) for t in tasks], "missed": missed_tasks(db, user.id, today), "has_plan": plan is not None,
+        "today": now, "start": first, "days": days, "tasks": [_task_out(t) for t in tasks], "missed": missed_tasks(db, user.id, now), "has_plan": plan is not None,
         "minutes_per_day": preferences.minutes_per_day, "study_days": preferences.study_days, "hours_per_week": weekly, "preferred_time": preferences.preferred_time,
         "target_date": preferences.target_date, "weeks_left": weeks_left,
         "target_note": _target_note(view, weekly, weeks_left),
@@ -266,7 +267,7 @@ def rebuild_planner(db: Db, user: CurrentUser) -> dict:
     """Schedule everything unfinished from today. Completed tasks stay where they are."""
     if active_plan(db, user.id) is None:
         raise HTTPException(400, "Create a learning plan first.")
-    return {"scheduled": rebuild_schedule(db, user.id, date.today())}
+    return {"scheduled": rebuild_schedule(db, user.id, today())}
 
 
 class TaskUpdate(BaseModel):
@@ -278,7 +279,7 @@ class TaskUpdate(BaseModel):
 def update_task(task_id: str, body: TaskUpdate, db: Db, user: CurrentUser) -> dict:
     task = owned(db.get(PlannerTask, task_id), user)
     if body.day is not None:
-        if body.day < date.today():
+        if body.day < today():
             raise HTTPException(400, "Choose today or a later day.")
         if task.status == "done":
             raise HTTPException(400, "Finished tasks stay on the day you did them.")

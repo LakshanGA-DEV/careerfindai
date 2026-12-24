@@ -5,7 +5,7 @@ import logging
 import re
 from datetime import datetime, timedelta
 
-from sqlalchemy import func, or_, select, update
+from sqlalchemy import ColumnElement, and_, func, or_, select, update
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
@@ -312,5 +312,10 @@ def freshness(job: JobListing, now: datetime | None = None) -> str:
     return "live" if now - job.verified_at <= window else "cached"
 
 
+def still_open() -> ColumnElement[bool]:
+    """Listed by its source, not a repeat, and not past its closing date."""
+    return and_(JobListing.expired_at.is_(None), JobListing.duplicate_of_id.is_(None), or_(JobListing.deadline_at.is_(None), JobListing.deadline_at >= utcnow()))
+
+
 def open_job_count(db: Session) -> int:
-    return db.scalar(select(func.count()).select_from(JobListing).where(JobListing.expired_at.is_(None), JobListing.duplicate_of_id.is_(None))) or 0
+    return db.scalar(select(func.count()).select_from(JobListing).where(still_open())) or 0
