@@ -1,0 +1,107 @@
+{
+ "jobs": [
+  {
+   "id": 1001,
+   "title": "Backend Engineer",
+   "absolute_url": "https://job-boards.greenhouse.io/razorpaysoftwareprivatelimited/jobs/1001",
+   "location": {
+    "name": "Bengaluru"
+   },
+   "content": "&lt;h3&gt;About the team&lt;/h3&gt;&lt;p&gt;We build payment services in a Go codebase.&lt;/p&gt;&lt;h3&gt;What you will do&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;Design REST APIs used by merchants&lt;/li&gt;&lt;li&gt;Work with Kafka in production&lt;/li&gt;&lt;/ul&gt;\n&lt;h3&gt;Requirements&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;1-2 years of experience building backend services&lt;/li&gt;&lt;li&gt;Strong Python or Java skills&lt;/li&gt;&lt;li&gt;Good knowledge of SQL and REST APIs&lt;/li&gt;&lt;li&gt;Experience with Git and unit testing&lt;/li&gt;&lt;/ul&gt;\n&lt;h3&gt;Nice to have&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;Docker and Kubernetes&lt;/li&gt;&lt;li&gt;Redis&lt;/li&gt;&lt;/ul&gt;&lt;h3&gt;Benefits&lt;/h3&gt;&lt;p&gt;Health cover, and free Excel training.&lt;/p&gt;",
+   "first_published": "2026-12-10T09:00:00-05:00",
+   "updated_at": "2026-12-10T09:00:00-05:00",
+   "company_name": "Razorpay Software Private Limited",
+   "application_deadline": null,
+   "departments": [
+    {
+     "id": 1,
+     "name": "Engineering"
+    }
+   ],
+   "offices": []
+  },
+  {
+   "id": 1002,
+   "title": "Senior Platform Engineer",
+   "absolute_url": "https://job-boards.greenhouse.io/razorpaysoftwareprivatelimited/jobs/1002",
+   "location": {
+    "name": "San Francisco, CA"
+   },
+   "content": "&lt;p&gt;&lt;strong&gt;Who you are&lt;/strong&gt;&lt;/p&gt;&lt;ul&gt;&lt;li&gt;7+ years of industry experience in distributed systems&lt;/li&gt;&lt;li&gt;Expert in Go&lt;/li&gt;&lt;li&gt;Kubernetes, AWS and Terraform&lt;/li&gt;&lt;li&gt;System design at scale&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;The annual base salary range is $180,000 - $240,000.&lt;/p&gt;&lt;p&gt;We are unable to sponsor visas for this role.&lt;/p&gt;",
+   "first_published": "2026-12-10T09:00:00-05:00",
+   "updated_at": "2026-12-10T09:00:00-05:00",
+   "company_name": "Razorpay Software Private Limited",
+   "application_deadline": null,
+   "departments": [
+    {
+     "id": 1,
+     "name": "Engineering"
+    }
+   ],
+   "offices": []
+  },
+  {
+   "id": 1003,
+   "title": "Software Engineering Intern",
+   "absolute_url": "https://job-boards.greenhouse.io/razorpaysoftwareprivatelimited/jobs/1003",
+   "location": {
+    "name": "Bengaluru, India"
+   },
+   "content": "&lt;h2&gt;Who should apply&lt;/h2&gt;&lt;p&gt;Current students.&lt;/p&gt;&lt;h2&gt;Skills&lt;/h2&gt;&lt;ul&gt;&lt;li&gt;Python, Java or C++&lt;/li&gt;&lt;li&gt;Data structures and algorithms&lt;/li&gt;&lt;/ul&gt;",
+   "first_published": "2026-12-10T09:00:00-05:00",
+   "updated_at": "2026-12-10T09:00:00-05:00",
+   "company_name": "Razorpay Software Private Limited",
+   "application_deadline": null,
+   "departments": [
+    {
+     "id": 1,
+     "name": "Engineering"
+    }
+   ],
+   "offices": []
+  },
+  {
+   "id": 1004,
+   "title": "Account Executive",
+   "absolute_url": "https://job-boards.greenhouse.io/razorpaysoftwareprivatelimited/jobs/1004",
+   "location": {
+    "name": "Mumbai"
+   },
+   "content": "&lt;p&gt;Sell things. 5+ years of sales experience.&lt;/p&gt;",
+   "first_published": "2026-12-10T09:00:00-05:00",
+   "updated_at": "2026-12-10T09:00:00-05:00",
+   "company_name": "Razorpay Software Private Limited",
+   "application_deadline": null,
+   "departments": [
+    {
+     "id": 1,
+     "name": "Engineering"
+    }
+   ],
+   "offices": []
+  },
+  {
+   "id": 1005,
+   "title": "Backend Engineer",
+   "absolute_url": "https://job-boards.greenhouse.io/razorpaysoftwareprivatelimited/jobs/1005",
+   "location": {
+    "name": "Bangalore, India"
+   },
+   "content": "&lt;h3&gt;About the team&lt;/h3&gt;&lt;p&gt;We build payment services in a Go codebase.&lt;/p&gt;&lt;h3&gt;What you will do&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;Design REST APIs used by merchants&lt;/li&gt;&lt;li&gt;Work with Kafka in production&lt;/li&gt;&lt;/ul&gt;\n&lt;h3&gt;Requirements&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;1-2 years of experience building backend services&lt;/li&gt;&lt;li&gt;Strong Python or Java skills&lt;/li&gt;&lt;li&gt;Good knowledge of SQL and REST APIs&lt;/li&gt;&lt;li&gt;Experience with Git and unit testing&lt;/li&gt;&lt;/ul&gt;\n&lt;h3&gt;Nice to have&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;Docker and Kubernetes&lt;/li&gt;&lt;li&gt;Redis&lt;/li&gt;&lt;/ul&gt;&lt;h3&gt;Benefits&lt;/h3&gt;&lt;p&gt;Health cover, and free Excel training.&lt;/p&gt;",
+   "first_published": "2026-12-10T09:00:00-05:00",
+   "updated_at": "2026-12-10T09:00:00-05:00",
+   "company_name": "Razorpay Software Private Limited",
+   "application_deadline": null,
+   "departments": [
+    {
+     "id": 1,
+     "name": "Engineering"
+    }
+   ],
+   "offices": []
+  }
+ ],
+ "meta": {
+  "total": 5
+ }
+}

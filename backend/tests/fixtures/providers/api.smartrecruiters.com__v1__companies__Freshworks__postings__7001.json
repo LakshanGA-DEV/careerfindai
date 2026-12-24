@@ -1,0 +1,22 @@
+{
+ "id": "7001",
+ "active": true,
+ "postingUrl": "https://jobs.smartrecruiters.com/Freshworks/7001-qa-engineer",
+ "applyUrl": "https://jobs.smartrecruiters.com/Freshworks/7001-qa-engineer?oga=true",
+ "jobAd": {
+  "sections": {
+   "companyDescription": {
+    "title": "Company Description",
+    "text": "<p>Software for service teams.</p>"
+   },
+   "jobDescription": {
+    "title": "Job Description",
+    "text": "<p>Test web applications.</p>"
+   },
+   "qualifications": {
+    "title": "Qualifications",
+    "text": "<ul><li>0-2 years of experience in testing</li><li>Selenium or Playwright</li><li>API testing with Postman</li><li>SQL</li></ul>"
+   }
+  }
+ }
+}

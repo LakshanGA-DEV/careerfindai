@@ -1,0 +1,41 @@
+# secrets and local config
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+# python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.egg-info/
+# node
+node_modules/
+.next/
+out/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+frontend/public/pyodide/
+test-results/
+playwright-report/
+# local data and uploads
+*.db
+*.db-journal
+*.sqlite3
+backend/storage/
+backups/
+# binaries that never belong here
+*.exe
+*.dll
+*.msi
+*.dmg
+*.pkg
+# editors and OS
+.DS_Store
+.idea/
+.vscode/

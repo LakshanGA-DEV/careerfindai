@@ -1,0 +1,20 @@
+{
+ "id": 1001,
+ "title": "Backend Engineer",
+ "absolute_url": "https://job-boards.greenhouse.io/razorpaysoftwareprivatelimited/jobs/1001",
+ "location": {
+  "name": "Bengaluru"
+ },
+ "content": "&lt;h3&gt;About the team&lt;/h3&gt;&lt;p&gt;We build payment services in a Go codebase.&lt;/p&gt;&lt;h3&gt;What you will do&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;Design REST APIs used by merchants&lt;/li&gt;&lt;li&gt;Work with Kafka in production&lt;/li&gt;&lt;/ul&gt;\n&lt;h3&gt;Requirements&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;1-2 years of experience building backend services&lt;/li&gt;&lt;li&gt;Strong Python or Java skills&lt;/li&gt;&lt;li&gt;Good knowledge of SQL and REST APIs&lt;/li&gt;&lt;li&gt;Experience with Git and unit testing&lt;/li&gt;&lt;/ul&gt;\n&lt;h3&gt;Nice to have&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;Docker and Kubernetes&lt;/li&gt;&lt;li&gt;Redis&lt;/li&gt;&lt;/ul&gt;&lt;h3&gt;Benefits&lt;/h3&gt;&lt;p&gt;Health cover, and free Excel training.&lt;/p&gt;",
+ "first_published": "2026-12-10T09:00:00-05:00",
+ "updated_at": "2026-12-10T09:00:00-05:00",
+ "company_name": "Razorpay Software Private Limited",
+ "application_deadline": null,
+ "departments": [
+  {
+   "id": 1,
+   "name": "Engineering"
+  }
+ ],
+ "offices": []
+}

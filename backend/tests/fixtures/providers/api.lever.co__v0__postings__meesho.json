@@ -1,0 +1,47 @@
+[
+ {
+  "id": "aaaa-1",
+  "text": "Machine Learning Engineer",
+  "categories": {
+   "commitment": "Full Time Employee",
+   "location": "Bangalore, Karnataka",
+   "allLocations": [
+    "Bangalore, Karnataka",
+    "Hyderabad, Telangana"
+   ],
+   "team": "Data"
+  },
+  "country": "IN",
+  "workplaceType": "hybrid",
+  "createdAt": 1796000000000,
+  "descriptionPlain": "About the Team\n\nWe rank products for millions of shoppers.",
+  "lists": [
+   {
+    "text": "What you will need",
+    "content": "<li>2+ years of experience in machine learning</li><li>Python, SQL and PyTorch</li><li>Statistics and A/B testing</li>"
+   },
+   {
+    "text": "Good to have",
+    "content": "<li>Spark</li><li>MLOps</li>"
+   }
+  ],
+  "additionalPlain": "",
+  "hostedUrl": "https://jobs.lever.co/meesho/aaaa-1",
+  "applyUrl": "https://jobs.lever.co/meesho/aaaa-1/apply",
+  "salaryRange": {
+   "min": 2500000,
+   "max": 4000000,
+   "currency": "INR",
+   "interval": "per-year-salary"
+  }
+ },
+ {
+  "id": "aaaa-2",
+  "text": "Category Manager",
+  "categories": {
+   "location": "Bangalore, Karnataka"
+  },
+  "descriptionPlain": "",
+  "hostedUrl": "https://jobs.lever.co/meesho/aaaa-2"
+ }
+]

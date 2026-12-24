@@ -1,0 +1,79 @@
+{
+ "apiVersion": "1",
+ "jobs": [
+  {
+   "id": "b-1",
+   "title": "Data Scientist",
+   "location": "Bengaluru",
+   "secondaryLocations": [],
+   "address": {
+    "postalAddress": {
+     "addressCountry": "India"
+    }
+   },
+   "isRemote": false,
+   "isListed": true,
+   "workplaceType": "OnSite",
+   "employmentType": "FullTime",
+   "publishedAt": "2026-12-12T10:00:00.000+00:00",
+   "jobUrl": "https://jobs.ashbyhq.com/sarvam/b-1",
+   "applyUrl": "https://jobs.ashbyhq.com/sarvam/b-1/application",
+   "descriptionHtml": "<h2>What you bring</h2><ul><li>Python, Pandas and SQL</li><li>Machine learning and statistics</li><li>Clear data visualisation</li></ul>",
+   "compensation": {
+    "summaryComponents": []
+   }
+  },
+  {
+   "id": "b-2",
+   "title": "Frontend Engineer",
+   "location": "Remote, APAC",
+   "secondaryLocations": [],
+   "address": {
+    "postalAddress": {
+     "addressCountry": ""
+    }
+   },
+   "isRemote": true,
+   "isListed": true,
+   "workplaceType": "Remote",
+   "employmentType": "FullTime",
+   "publishedAt": "2026-12-12T10:00:00.000+00:00",
+   "jobUrl": "https://jobs.ashbyhq.com/sarvam/b-2",
+   "applyUrl": "https://jobs.ashbyhq.com/sarvam/b-2/application",
+   "descriptionHtml": "<h2>Requirements</h2><ul><li>3+ years of professional experience</li><li>TypeScript and React</li><li>Accessibility</li></ul><h2>Bonus</h2><ul><li>GraphQL</li></ul>",
+   "compensation": {
+    "summaryComponents": [
+     {
+      "compensationType": "Salary",
+      "interval": "1 YEAR",
+      "currencyCode": "USD",
+      "minValue": 60000,
+      "maxValue": 90000
+     }
+    ]
+   }
+  },
+  {
+   "id": "b-3",
+   "title": "Hidden Engineer",
+   "location": "Bengaluru",
+   "secondaryLocations": [],
+   "address": {
+    "postalAddress": {
+     "addressCountry": "India"
+    }
+   },
+   "isRemote": false,
+   "isListed": false,
+   "workplaceType": "OnSite",
+   "employmentType": "FullTime",
+   "publishedAt": "2026-12-12T10:00:00.000+00:00",
+   "jobUrl": "https://jobs.ashbyhq.com/sarvam/b-3",
+   "applyUrl": "https://jobs.ashbyhq.com/sarvam/b-3/application",
+   "descriptionHtml": "<p>x</p>",
+   "compensation": {
+    "summaryComponents": []
+   }
+  }
+ ]
+}

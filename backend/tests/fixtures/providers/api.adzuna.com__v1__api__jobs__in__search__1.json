@@ -1,0 +1,27 @@
+{
+ "count": 1,
+ "results": [
+  {
+   "id": "555",
+   "title": "<strong>Software Engineer</strong>",
+   "company": {
+    "display_name": "Example Services Ltd"
+   },
+   "location": {
+    "display_name": "Pune, Maharashtra",
+    "area": [
+     "India",
+     "Maharashtra",
+     "Pune"
+    ]
+   },
+   "description": "Looking for a Java developer with SQL knowledge and 2 years of experience in software development...",
+   "redirect_url": "https://www.adzuna.in/land/ad/555",
+   "created": "2026-12-20T07:00:00Z",
+   "salary_min": 600000,
+   "salary_max": 600000,
+   "salary_is_predicted": "1",
+   "contract_time": "full_time"
+  }
+ ]
+}

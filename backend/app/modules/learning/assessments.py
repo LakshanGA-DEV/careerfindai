@@ -1,0 +1,65 @@
+"""Knowledge checks: question delivery, marking and what a result proves."""
+
+import random
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.data.quizzes import QUIZZES
+from app.data.skills import SKILL_BY_KEY
+from app.db.base import new_id, utcnow
+from app.db.models import AssessmentAttempt, CandidateSkill, SkillEvidence
+from app.modules.matching.service import touch_profile
+
+
+def _shuffled(skill: str, seed: str) -> list[tuple[int, list[str]]]:
+    """Question order and option order for one attempt. The seed makes marking reproducible."""
+    rng = random.Random(f"{skill}:{seed}")
+    order = list(range(len(QUIZZES[skill])))
+    rng.shuffle(order)
+    result = []
+    for index in order:
+        _, _, correct, wrong, _ = QUIZZES[skill][index]
+        options = [correct, *wrong]
+        rng.shuffle(options)
+        result.append((index, options))
+    return result
+
+
+def build_check(skill: str) -> dict:
+    seed = new_id()[:12]
+    questions = [{"id": index, "question": QUIZZES[skill][index][1], "options": options} for index, options in _shuffled(skill, seed)]
+    return {"skill": skill, "name": SKILL_BY_KEY[skill].name, "seed": seed, "questions": questions}
+
+
+def level_from_result(answers: list[dict]) -> int:
+    """What a check can show: at most Advanced, and only when every hard question is right."""
+    share = sum(a["correct"] for a in answers) / len(answers)
+    hard = [a for a in answers if a["level"] == 3]
+    if share >= 0.8:
+        return 3 if share == 1 and hard else 2
+    return 1 if share >= 0.5 else 0
+
+
+def mark_check(db: Session, user_id: str, skill: str, seed: str, choices: dict[int, str]) -> AssessmentAttempt:
+    answers = []
+    for index, _options in _shuffled(skill, seed):
+        level, question, correct, _, explanation = QUIZZES[skill][index]
+        choice = choices.get(index, "")
+        answers.append({"id": index, "level": level, "question": question, "chosen": choice, "answer": correct, "correct": choice == correct, "explanation": explanation})
+    right = sum(a["correct"] for a in answers)
+    level = level_from_result(answers)
+    attempt = AssessmentAttempt(
+        user_id=user_id, skill_key=skill, score=round(100 * right / len(answers)), correct=right, total=len(answers), assessed_level=level, answers=answers,
+    )
+    db.add(attempt)
+    row = db.scalar(select(CandidateSkill).where(CandidateSkill.user_id == user_id, CandidateSkill.skill_key == skill))
+    if row is None:
+        row = CandidateSkill(user_id=user_id, skill_key=skill, claimed_level=max(1, min(level, 2)), source="assessment")
+        db.add(row)
+    row.assessed_level, row.assessed_at = level, utcnow()
+    if level >= 2 and not any(e.kind == "assessment" for e in row.evidence):
+        row.evidence.append(SkillEvidence(kind="assessment", detail=f"Scored {attempt.score} percent in a {SKILL_BY_KEY[skill].name} check"))
+    touch_profile(db, user_id)
+    db.commit()
+    return attempt

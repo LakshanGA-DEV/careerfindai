@@ -1,0 +1,31 @@
+{
+ "0-legal-notice": "...",
+ "job-count": 2,
+ "jobs": [
+  {
+   "id": 9001,
+   "url": "https://remotive.com/remote-jobs/software-development/full-stack-developer-9001",
+   "title": "Full-Stack Developer",
+   "company_name": "Example Remote Co",
+   "category": "Software Development",
+   "tags": [
+    "react"
+   ],
+   "job_type": "full_time",
+   "publication_date": "2026-12-18T17:17:18",
+   "candidate_required_location": "Worldwide",
+   "salary": "",
+   "description": "<h3>Requirements</h3><ul><li>React and Node.js</li><li>PostgreSQL</li><li>Docker</li></ul>"
+  },
+  {
+   "id": 9002,
+   "url": "https://remotive.com/remote-jobs/software-development/backend-engineer-9002",
+   "title": "Backend Engineer",
+   "company_name": "Razorpay",
+   "job_type": "contract",
+   "publication_date": "2026-12-19T10:00:00",
+   "candidate_required_location": "Bengaluru",
+   "description": "<p>Python</p>"
+  }
+ ]
+}
