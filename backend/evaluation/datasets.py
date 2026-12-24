@@ -22,6 +22,59 @@ JOB_TEXTS = [
     ("## Requirements\n- Node.js, Express and MongoDB\n- JWT authentication\n- AWS Lambda", {"nodejs", "mongodb", "auth", "aws"}, set()),
     ("## Requirements\n- Design scalable, fault-tolerant systems\n- Database schema design and query tuning\n- Mentoring", {"system-design", "distributed-systems", "db-optimisation"}, set()),
     ("## Requirements\n- Experience with R or Python\n- A/B testing\n- Clear communication with stakeholders", {"r", "python", "statistics"}, set()),
+    # Second set, written after reading how real boards phrase things, and labelled before it was first run.
+    ("## What we're looking for\n- 4+ years with Java, preferably using Spring Boot\n- Kafka or RabbitMQ", {"java", "message-queues"}, {"spring"}),
+    ("## Requirements\n- Strong Python, Kubernetes is a plus\n- PostgreSQL", {"python", "postgresql"}, {"kubernetes"}),
+    ("## Requirements\n- Go (preferred) or another backend language\n- gRPC\n- Docker", {"docker"}, {"go", "grpc"}),
+    ("## Who you are\n- Helpful but not required: Rust and WebAssembly\n- Solid TypeScript", {"typescript"}, {"rust"}),
+    ("## The role\nYou will build services in Go and talk to customers.\n## Requirements\n- Python\n- Linux", {"python", "linux"}, {"go"}),
+    ("## About us\nWe sell a PostgreSQL hosting platform.\n## Requirements\n- React and CSS\n- Accessibility", {"react", "html-css", "accessibility"}, set()),
+    ("## Requirements\n- Experience with AWS, GCP, Azure or similar\n- Terraform", {"aws", "gcp", "azure", "terraform"}, set()),
+    ("## Qualifications\n- Quality assurance background, writing test plans\n- Playwright or Cypress", {"testing", "e2e-testing"}, set()),
+    ("## Requirements\n- You know when to go to market and when to excel\n- Figma\n- Vue.js", {"vue"}, set()),
+    ("## Requirements\n- Building tools for AI agents, for example MCP servers\n- Python", {"llm", "python"}, set()),
+    ("## Requirements\n- Deep knowledge of TLS and load balancing\n- Bash scripting", {"networking", "bash"}, set()),
+    ("## Minimum requirements\n- Swift and UIKit\n- REST APIs\n## Preferred qualifications\n- Kotlin", {"swift", "ios", "rest-api"}, {"kotlin"}),
+    ("## Requirements\n- Pandas and scikit-learn\n- Experiment design and hypothesis testing\n- Tableau, ideally", {"pandas", "machine-learning", "statistics"}, {"data-viz"}),
+    ("## Must have\n- Monitoring and logging in production\n- Incident response\n- Ansible is optional", {"observability", "sre"}, {"terraform"}),
+    ("## Requirements\n- OAuth and SAML\n- Threat modelling\n- Java or Kotlin", {"auth", "security", "java", "kotlin"}, set()),
+    ("## Requirements\n- BigQuery and data modelling\n- Airflow\n- Nice to have: Spark, Scala", {"data-warehouse", "etl"}, {"spark", "scala"}),
+]
+
+# (text, lowest years asked for, highest years asked for). None means that the listing does not say.
+YEAR_TEXTS = [
+    ("## Requirements\n- 5+ years in machine learning systems, with 2+ years on inference", 5, None),
+    ("## Requirements\n- 6+ years of commercial development with a JVM language, preferably Java", 6, None),
+    ("## Requirements\n- 3-5 years of experience in data engineering", 3, 5),
+    ("## Requirements\n- Two to four years building web applications", 2, 4),
+    ("## Requirements\n- 5+ years of experience in business analysis or consulting", 5, None),
+    ("## Requirements\n- PhD with 3+ years, or a bachelor's degree with 8+ years of experience", 8, None),
+    ("## Who you are\n- This is a staff role, so ideally 12+ years of professional experience", 12, None),
+    ("## Requirements\n- Python\n## Nice to have\n- 3 years with Kubernetes", None, None),
+    ("## About us\nWe have been in business for over 20 years.\n## Requirements\n- SQL", None, None),
+    ("## Requirements\n- At least 1 year of university education, or equivalent", None, None),
+    ("## The job\nOur traffic grows 30 percent year over year.\n## Requirements\n- Go", None, None),
+    ("## Requirements\n- Freshers welcome, 0-1 years of experience", 0, 1),
+    ("## Requirements\n- A minimum of three years' experience with React", 3, None),
+    ("## Benefits\n- Equity with a 4 year vesting schedule\n## Requirements\n- Java, 2 yrs", 2, None),
+    ("## Requirements\n- Experience: 7 to 10 years\n- AWS", 7, 10),
+    ("This is a 2 year fixed-term contract.\n## Requirements\n- C#", None, None),
+    ("## Requirements\n- 10+ years overall, including 4 years as a lead", 10, None),
+    ("## Requirements\n- Have 5+ years experience with cloud infrastructure (AWS required, others a plus)", 5, None),
+]
+
+# (question key, an answer that must not be rewarded). Each must score below the fair answer in ANSWERS.
+WEAK_IN_DISGUISE = [
+    ("sql-joins", "inner join left join match null customers orders both tables every keep unmatched because for example"),
+    ("sql-joins", "An inner join keeps the customers without orders, and a left join removes every row that has no match."),
+    ("rest-idempotency", "I like working with APIs because they are useful, for example in mobile apps. First I plan, then I build, and finally I test everything with my team so that the result is good."),
+    ("ml-overfitting", "Overfitting is not detected by comparing training and validation error. I would never use regularisation, more data or cross-validation."),
+    ("docker-image", "docker image layers slim multi-stage cache dockerignore dependency base build size"),
+    ("auth-idor", "Being logged in is enough, so there is no need to check that the invoice belongs to the user."),
+    ("db-slow-query", "explain index scan statistics locks deploy writes measure plan filter"),
+    ("db-slow-query", "You do not need EXPLAIN and an index never helps. I would wait until the load is lower."),
+    ("react-state", "What do I think about where state should live in a React application? State should live where it should live in a React application."),
+    ("security-injection", "Prepared statements do not prevent it. String concatenation is safe when the database is new."),
 ]
 
 # (question key, weak answer, fair answer, strong answer), ordered by a human reviewer

@@ -8,6 +8,8 @@ These are original practice questions. They are not taken from, or claimed to be
 
 from dataclasses import dataclass
 
+from app.data.interview_traps import TRAPS
+
 
 @dataclass(frozen=True)
 class BankQuestion:
@@ -22,7 +24,7 @@ class BankQuestion:
 
 
 def _q(key, skill, level, prompt, points, model, follow_up="", traps=()):
-    return BankQuestion(key, skill, level, prompt, tuple(points), model, follow_up, tuple(traps))
+    return BankQuestion(key, skill, level, prompt, tuple(points), model, follow_up, (*traps, *((pattern, correction) for pattern, correction, _ in TRAPS.get(key, ()))))
 
 
 TECHNICAL: list[BankQuestion] = [

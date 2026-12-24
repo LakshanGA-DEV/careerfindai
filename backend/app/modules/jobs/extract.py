@@ -14,15 +14,23 @@ _SECTION_RULES: list[tuple[str, re.Pattern[str]]] = [
     (REQUIRED, re.compile(r"require|qualif|must[- ]have|what (you|we).*(need|bring|look|expect|have)|you (have|bring|are|may be|might be)|who you are|looking for|skills|experience|ideal candidate|your (profile|background|expertise)|eligib|competenc|what will make you|basic|minimum|about you|fit for", re.I)),
     (DUTIES, re.compile(r"responsib|what you.*(do|work|own|build)|you will|you'll|role|duties|day[- ]to[- ]day|the job|the team|opportunity|impact|key result|tech stack|technologies", re.I)),
 ]
-_PREFERRED_CUE = re.compile(r"\b(prefer(red|ably)?|nice to have|good to have|bonus|(is |are |be |as )?an? (added |big |strong |huge )?(plus|advantage)|desirable|ideally|not required|optional)\b", re.I)
+# "ideally Go" makes what follows optional. "Go is a plus" makes what comes before optional.
+_OPTIONAL_AFTER = re.compile(r"\b(ideally|preferabl[ye]|bonus( points)?( for| if)?|nice to have|good to have|optional(ly)?|extra credit|desirable)\b(?!\s*[.)]?$)[^;]*?(?=\s[-–—]\s|;|$)", re.I)
+_OPTIONAL_BEFORE = re.compile(r"\b((is|are|be|as|would be|considered)?\s*an? (added |big |strong |huge |major |real |definite )?(plus|advantage|bonus)|(is |are |strongly |highly )*preferred|(is |are )?(nice|good) to have|(is |are )?(highly )?desirable|(is |are )?not (strictly )?required|(is |are )?optional)\b", re.I)
+_FIRM_CUE = re.compile(r"\b(required?|must|strong|proficien\w+|expert\w*|solid|fluent|deep|hands[- ]on|\d+\s?\+?\s?years?)\b", re.I)
+_PARENTHESES = re.compile(r"\(([^()]*)\)")
 _ALTERNATIVE_CUE = re.compile(r"\b(one or more|one of|any of|any one|either|at least one|such as|like|e\.g\.?|similar|equivalent|or other|or another|including but not limited|or related|or comparable)\b", re.I)
 _OR_LIST = re.compile(r"\bor\b", re.I)
 
 _WORDS = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10}
 _NUM = r"(\d{1,2}(?:\.\d)?|" + "|".join(_WORDS) + r")"
 _YEARS = re.compile(rf"\b{_NUM}\s*(?:\+|plus)?\s*(?:(?:-|–|—|to)\s*{_NUM}\s*\+?\s*)?(?:or more\s*)?(?:\+\s*)?(?:years?|yrs?)\b", re.I)
-_YEARS_CONTEXT = re.compile(r"experien|working|professional|industry|building|develop|hands[- ]on|engineer|background|track record|expertise", re.I)
-_YEARS_NOISE = re.compile(r"founded|for (over|more than)|history|warrant|contract|months? notice|year-old|years old|vesting|graduat(ing|ion)|in business|consecutive", re.I)
+_YEARS_CONTEXT = re.compile(r"experien|years? in\b|working|professional|industry|building|develop|hands[- ]on|engineer|background|track record|expertise", re.I)
+_YEARS_NOISE = re.compile(
+    r"founded|for (over|more than)|years? (in business|history)|history of (over|more than)|warrant|months? notice|years?[- ]old|vesting|graduat(ing|ion)|consecutive|year over year"
+    r"|years? (fixed[- ]term |rolling )?contract|contract (length|duration|period)|years? of (university|college|undergraduate|formal|full[- ]time) (education|study)|backed by|conducted",
+    re.I,
+)
 
 _AUTHORISATION = re.compile(r"[^.\n]*\b(work authori[sz]ation|authori[sz]ed to work|right to work|visas?|sponsorship|sponsor (?:work|employment|candidates|applicants)|security clearance|u\.?s\.? citizen|citizenship|green card)\b[^.\n]*", re.I)
 _EQUAL_OPPORTUNITY = re.compile(r"regardless of|without regard to|discriminat|equal (employment )?opportunit|national origin|ancestry|race,", re.I)
@@ -75,22 +83,40 @@ def extract_requirements(description: str) -> list[Requirement]:
             found = find_skills(sentence, candidates)
             if not found:
                 continue
-            if section == PREFERRED or _PREFERRED_CUE.search(sentence):
-                kind = PREFERRED
-            elif section == REQUIRED or not has_required_section:
-                kind = REQUIRED
-            else:
-                kind = PREFERRED  # mentioned in the duties, never listed as a requirement
+            # Skills that are only mentioned in the duties are never listed as a requirement.
+            firm = set(find_skills(firm_part(sentence), candidates)) if section == REQUIRED or (section != PREFERRED and not has_required_section) else set()
             alternatives = _alternatives(sentence, set(found))
             if alternatives:
                 group += 1
             for key in found:
-                item = Requirement(key, kind, sentence[:290], group if key in alternatives else None)
+                item = Requirement(key, REQUIRED if key in firm else PREFERRED, sentence[:290], group if key in alternatives else None)
+                kind = item.kind
                 current = collected.get(key)
                 if current is None or (current.kind == PREFERRED and kind == REQUIRED):
                     collected[key] = item
     _drop_singleton_groups(collected)
     return sorted(collected.values(), key=lambda r: (r.kind != REQUIRED, r.any_of_group or 0, r.skill_key))
+
+
+def firm_part(sentence: str) -> str:
+    """The part of a sentence that is really asked for, without what it calls optional."""
+
+    def inside(match: re.Match[str]) -> str:
+        text = match.group(1)
+        return " " if _OPTIONAL_AFTER.search(text) or _OPTIONAL_BEFORE.search(text) else match.group(0)
+
+    # "Go (preferred)" is about the word in front of the parentheses.
+    sentence = re.sub(r"[\w.+#/-]+\s*\(\s*(strongly |highly )?(preferred|a plus|bonus|optional|nice to have)\s*\)", " ", sentence, flags=re.I)
+    sentence = _PARENTHESES.sub(inside, sentence)
+    if match := _OPTIONAL_BEFORE.search(sentence):
+        before, after = sentence[: match.start()], sentence[match.end() :]
+        if len(before.split()) <= 3 and after.strip(" .,:"):
+            return before  # "Helpful but not required: Go and Rust"
+        head, comma, tail = before.rpartition(", ")
+        # "Strong Python, Kubernetes is a plus" still asks for Python.
+        keep = head if comma and _FIRM_CUE.search(head) and len(tail.split()) <= 6 and not re.match(r"(or|and)\b", tail, re.I) else ""
+        return f"{keep} {firm_part(after) if after.strip(' .,') else ''}".strip()
+    return _OPTIONAL_AFTER.sub(" ", sentence)
 
 
 def _sentences(line: str) -> list[str]:
@@ -128,23 +154,37 @@ def _number(value: str | None) -> float | None:
 
 
 def extract_years(description: str) -> tuple[float | None, float | None]:
-    """The most demanding stated minimum, with its upper bound when the text gives a range."""
-    best: tuple[float, float | None] | None = None
+    """The most demanding stated minimum, with its upper bound when the text gives a range.
+
+    A number that is only called ideal is used when the listing states no other.
+    """
+    firm: list[tuple[float, float | None]] = []
+    ideal: list[tuple[float, float | None]] = []
     for section, line in split_sections(description):
         if section in (IGNORED, PREFERRED):
             continue
         for sentence in _sentences(line):
-            if _YEARS_NOISE.search(sentence) or _PREFERRED_CUE.search(sentence):
-                continue
-            for match in _YEARS.finditer(sentence):
-                low, high = _number(match.group(1)), _number(match.group(2))
-                if low is None or low > 20 or not _YEARS_CONTEXT.search(sentence):
-                    continue
-                if high is not None and high < low:
-                    high = None
-                if best is None or low > best[0]:
-                    best = (low, high)
-    return best if best else (None, None)
+            asked = firm_part(sentence)
+            if found := _years_in(asked, section):
+                firm.append(found)
+            elif section == REQUIRED and re.search(r"\b(ideally|preferabl[ye])\b", sentence, re.I) and (found := _years_in(sentence, section)):
+                ideal.append(found)
+    choices = firm or ideal
+    return max(choices, key=lambda pair: pair[0]) if choices else (None, None)
+
+
+def _years_in(sentence: str, section: str) -> tuple[float, float | None] | None:
+    if _YEARS_NOISE.search(sentence) or not (section == REQUIRED or _YEARS_CONTEXT.search(sentence)):
+        return None
+    found = []
+    for match in _YEARS.finditer(sentence):
+        low, high = _number(match.group(1)), _number(match.group(2))
+        if low is not None and low <= 20:
+            found.append((low, high if high is not None and high >= low else None))
+    if not found:
+        return None
+    # "A PhD and 3 years, or a bachelor's degree and 8 years": the usual way in is the longer one.
+    return max(found, key=lambda pair: pair[0])
 
 
 def extract_authorisation(description: str) -> tuple[str | None, str]:

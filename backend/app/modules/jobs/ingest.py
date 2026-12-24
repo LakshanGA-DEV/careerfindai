@@ -21,7 +21,13 @@ from app.db.models import (
     SystemState,
 )
 from app.integrations.job_sources.adapters import PROVIDERS
-from app.integrations.job_sources.base import FetchResult, HttpClient, ProviderError, RawJob
+from app.integrations.job_sources.base import (
+    FetchResult,
+    HttpClient,
+    ProviderError,
+    ProviderMalformed,
+    RawJob,
+)
 from app.modules.jobs.extract import extract_facts, extract_pay, extract_seniority
 from app.modules.jobs.places import parse_places
 
@@ -39,6 +45,12 @@ def slugify(name: str) -> str:
 def normalise_company(name: str) -> str:
     cleaned = re.sub(r"\b(private|pvt|limited|ltd|inc|llc|gmbh|corp|corporation|software|technologies|plc)\b\.?", "", name.lower())
     return re.sub(r"[^a-z0-9]+", "", cleaned)
+
+
+# Raise this when the rules that read skills, years or places improve, so stored listings are read again.
+READER_VERSION = "2"
+SUDDENLY_EMPTY_FROM = 10  # open listings
+SUDDENLY_EMPTY_TRIES = 3
 
 
 def _digest(*parts: str) -> str:
@@ -80,6 +92,7 @@ def sync_source(db: Session, source: JobSource, http: HttpClient | None = None) 
     try:
         provider = PROVIDERS[source.provider](client)
         result = provider.fetch(source.board, lambda title: classify_role(title) is not None)
+        _reject_sudden_emptiness(db, source, result)
         _apply(db, source, run, result)
         source.last_success_at = utcnow()
         source.last_error = ""
@@ -111,6 +124,15 @@ def sync_source(db: Session, source: JobSource, http: HttpClient | None = None) 
     return run
 
 
+def _reject_sudden_emptiness(db: Session, source: JobSource, result: FetchResult) -> None:
+    """A provider that answers with nothing is more often broken than out of jobs. Believe it only when it repeats."""
+    if result.fetched or not result.complete or source.consecutive_failures >= SUDDENLY_EMPTY_TRIES:
+        return
+    listed = db.scalar(select(func.count()).select_from(JobListing).where(JobListing.source_id == source.id, JobListing.expired_at.is_(None))) or 0
+    if listed >= SUDDENLY_EMPTY_FROM:
+        raise ProviderMalformed(f"an empty list, although {listed} jobs were open")
+
+
 def _apply(db: Session, source: JobSource, run: JobSyncRun, result: FetchResult) -> None:
     now = utcnow()
     is_demo = source.provider == "demo" or bool(get_settings().provider_replay_url)
@@ -124,7 +146,7 @@ def _apply(db: Session, source: JobSource, run: JobSyncRun, result: FetchResult)
         if not raw.source_url or raw.external_id in seen:
             continue  # a listing that cannot be traced back to its source is not shown
         seen.add(raw.external_id)
-        digest = _digest(raw.title, raw.description, raw.location_text, raw.arrangement, str(raw.salary_min), raw.apply_url)
+        digest = _digest(READER_VERSION, *(str(value) for value in vars(raw).values()))
         job = existing.get(raw.external_id)
         if job is not None and job.content_hash == digest:
             if job.expired_at is not None:

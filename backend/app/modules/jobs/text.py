@@ -91,3 +91,8 @@ def plain_to_text(value: str) -> str:
         else:
             lines.append(line)
     return "\n".join(lines)
+
+
+def best_text(markup: str, plain: str) -> str:
+    """Prefer HTML, because it carries headings and lists. Without any tags the plain text is the better source."""
+    return html_to_text(markup) if re.search(r"<\w+|&lt;\w+", markup) else plain_to_text(plain or markup)

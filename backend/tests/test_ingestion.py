@@ -1,3 +1,4 @@
+import json
 from datetime import timedelta
 
 import httpx
@@ -17,6 +18,7 @@ from app.integrations.job_sources.base import (
     safe_url,
 )
 from app.modules.jobs.ingest import claim_source, due_sources, freshness, sync_source, verify_listing
+from tests.conftest import FIXTURES
 
 RAZORPAY = "razorpaysoftwareprivatelimited"
 GH_JOBS = f"boards-api.greenhouse.io__v1__boards__{RAZORPAY}__jobs"
@@ -62,10 +64,6 @@ def test_second_sync_changes_nothing(db, providers):
 
 
 def test_changed_listing_is_updated_in_place(db, providers):
-    import json
-
-    from tests.conftest import FIXTURES
-
     sync_source(db, source(db), providers.client())
     payload = json.loads((FIXTURES / f"{GH_JOBS}.json").read_text())
     payload["jobs"][0]["content"] = "<h3>Requirements</h3><ul><li>SQL and Python</li></ul>"
@@ -74,6 +72,38 @@ def test_changed_listing_is_updated_in_place(db, providers):
     assert run.updated == 1 and run.created == 0
     job = db.scalar(select(JobListing).where(JobListing.external_id == "1001"))
     assert {r.skill_key for r in job.requirements} == {"sql", "python"}
+
+
+def _changed(field, value):
+    payload = json.loads((FIXTURES / f"{GH_JOBS}.json").read_text())
+    payload["jobs"][0][field] = value
+    return payload
+
+
+def test_new_closing_date_is_noticed(db, providers):
+    sync_source(db, source(db), providers.client())
+    providers.overrides[GH_JOBS] = _changed("application_deadline", "2027-03-01T00:00:00Z")
+    assert sync_source(db, source(db), providers.client()).updated == 1
+    assert db.scalar(select(JobListing).where(JobListing.external_id == "1001")).deadline_at.year == 2027
+
+
+def test_better_reading_rules_reach_stored_listings(db, providers, monkeypatch):
+    sync_source(db, source(db), providers.client())
+    monkeypatch.setattr("app.modules.jobs.ingest.READER_VERSION", "next")
+    assert sync_source(db, source(db), providers.client()).updated == 4
+
+
+def test_a_large_board_that_is_suddenly_empty_is_not_believed_at_once(db, providers):
+    payload = json.loads((FIXTURES / f"{GH_JOBS}.json").read_text())
+    first = payload["jobs"][0]
+    payload["jobs"] = [first | {"id": 5000 + i, "title": f"Backend Engineer {i}"} for i in range(12)]
+    providers.overrides[GH_JOBS] = payload
+    sync_source(db, source(db), providers.client())
+    providers.overrides[GH_JOBS] = {"jobs": []}
+    for _ in range(3):
+        assert sync_source(db, source(db), providers.client()).status == "failed"
+        assert len(open_jobs(db)) == 12
+    assert sync_source(db, source(db), providers.client()).expired == 12  # the board is really empty
 
 
 def test_missing_listing_expires_and_can_return(db, providers):
