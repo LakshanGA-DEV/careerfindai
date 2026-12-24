@@ -54,7 +54,9 @@ await post(`/saved/${job}`, { is_target: true }, "put");
 await post("/curriculum", {});
 await open("/learn", "learning-plan");
 await open("/learn/gaps", "skill-gaps");
-await open("/learn/planner", "weekly-planner");
+await open("/learn/planner");
+await page.getByRole("button", { name: "Next week" }).click();
+await shot("weekly-planner");
 await open("/companies", "companies");
 
 const ANSWERS = [

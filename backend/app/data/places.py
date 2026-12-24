@@ -52,6 +52,59 @@ COUNTRIES: dict[str, tuple[str, ...]] = {
     "BD": ("Bangladesh",),
     "PK": ("Pakistan",),
     "NP": ("Nepal",),
+    # Georgia is left out on purpose, because listings use the same word for the US state.
+    "TR": ("Turkey", "türkiye", "turkiye"),
+    "RS": ("Serbia",),
+    "HR": ("Croatia",),
+    "HU": ("Hungary",),
+    "BG": ("Bulgaria",),
+    "GR": ("Greece",),
+    "UA": ("Ukraine",),
+    "EE": ("Estonia",),
+    "LV": ("Latvia",),
+    "LT": ("Lithuania",),
+    "SK": ("Slovakia",),
+    "SI": ("Slovenia",),
+    "LU": ("Luxembourg",),
+    "IS": ("Iceland",),
+    "MT": ("Malta",),
+    "CY": ("Cyprus",),
+    "AM": ("Armenia",),
+    "MD": ("Moldova",),
+    "AL": ("Albania",),
+    "BA": ("Bosnia and Herzegovina",),
+    "MK": ("North Macedonia",),
+    "KZ": ("Kazakhstan",),
+    "UZ": ("Uzbekistan",),
+    "QA": ("Qatar",),
+    "KW": ("Kuwait",),
+    "BH": ("Bahrain",),
+    "OM": ("Oman",),
+    "JO": ("Jordan",),
+    "LB": ("Lebanon",),
+    "MA": ("Morocco",),
+    "TN": ("Tunisia",),
+    "GH": ("Ghana",),
+    "UG": ("Uganda",),
+    "TZ": ("Tanzania",),
+    "ET": ("Ethiopia",),
+    "RW": ("Rwanda",),
+    "SN": ("Senegal",),
+    "MU": ("Mauritius",),
+    "PE": ("Peru",),
+    "UY": ("Uruguay",),
+    "EC": ("Ecuador",),
+    "BO": ("Bolivia",),
+    "PY": ("Paraguay",),
+    "GT": ("Guatemala",),
+    "PA": ("Panama",),
+    "DO": ("Dominican Republic",),
+    "PR": ("Puerto Rico",),
+    "KH": ("Cambodia",),
+    "MM": ("Myanmar",),
+    "MN": ("Mongolia",),
+    "BT": ("Bhutan",),
+    "MV": ("Maldives",),
 }
 
 # City -> (country, alternative spellings)
@@ -152,8 +205,8 @@ REMOTE_REGIONS: dict[str, tuple[str, ...]] = {
     AMERICAS: ("amer", "americas", "north america", "latin america", "latam"),
 }
 REGION_NAMES = {GLOBAL: "Worldwide", APAC: "Asia-Pacific", EMEA: "Europe, Middle East and Africa", AMERICAS: "Americas"}
-_APAC = {"IN", "SG", "MY", "ID", "TH", "VN", "PH", "JP", "KR", "CN", "HK", "TW", "AU", "NZ", "LK", "BD", "PK", "NP"}
-_AMERICAS = {"US", "CA", "BR", "MX", "AR", "CO", "CL", "CR"}
+_APAC = {"IN", "SG", "MY", "ID", "TH", "VN", "PH", "JP", "KR", "CN", "HK", "TW", "AU", "NZ", "LK", "BD", "PK", "NP", "KH", "MM", "MN", "BT", "MV"}
+_AMERICAS = {"US", "CA", "BR", "MX", "AR", "CO", "CL", "CR", "PE", "UY", "EC", "BO", "PY", "GT", "PA", "DO", "PR"}
 
 
 def covers(place_code: str, country: str) -> bool:

@@ -57,6 +57,12 @@ def test_fresher_is_not_punished_for_lacking_employment():
     assert result["experience"]["score"] == 1.0 and result["readiness"] == "accessible"
 
 
+def test_a_listing_silent_about_experience_is_never_accessible():
+    fresher = person({"python": (3, 3, True), "sql": (3, 3, True)}, category="fresher", years=0)
+    result = match(job(seniority="unstated", min_years=None), fresher, W)
+    assert result["score"] >= 70 and result["readiness"] == "target" and "does not say how much experience" in result["readiness_reason"]
+
+
 def test_unrelated_years_count_only_a_little():
     relevant = person(STRONG, years=3, total=3)
     unrelated = person(STRONG, years=0, total=3)

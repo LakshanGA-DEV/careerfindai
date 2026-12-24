@@ -44,7 +44,7 @@ It does not promise a job. A score describes how well a profile fits a listing, 
   <img src="docs/screenshots/phone-plan.jpg" width="240" alt="Learning plan on a phone">
 </p>
 
-The account in the pictures is a sample.
+The jobs in the pictures are real listings, read on 24 December 2026. The account is a sample.
 
 ## Quick start
 
@@ -111,7 +111,7 @@ Matching, plans and interview reviews use fixed rules, so the same input always 
 ## Tests
 
 ```bash
-cd backend && pytest                      # 253 tests, also run on PostgreSQL
+cd backend && pytest                      # 260 tests, also run on PostgreSQL
 cd frontend && npm test                   # 24 unit tests
 npm run build && npm run e2e              # 21 browser tests with accessibility and phone checks
 ```
