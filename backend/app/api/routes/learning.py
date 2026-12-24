@@ -234,7 +234,7 @@ def _task_out(task: PlannerTask) -> dict:
 @router.get("/planner")
 def read_planner(db: Db, user: CurrentUser, start: date | None = None, days: Annotated[int, Query(ge=1, le=42)] = 7) -> dict:
     now = today()
-    first = start or now - timedelta(days=now.weekday())
+    first = min(max(start, now - timedelta(days=3660)), now + timedelta(days=3660)) if start else now - timedelta(days=now.weekday())
     tasks = db.scalars(select(PlannerTask).where(PlannerTask.user_id == user.id, PlannerTask.day >= first, PlannerTask.day < first + timedelta(days=days)).order_by(PlannerTask.day, PlannerTask.position)).all()
     preferences = db.get(CandidatePreferences, user.id)
     plan = active_plan(db, user.id)
@@ -290,6 +290,8 @@ def update_task(task_id: str, body: TaskUpdate, db: Db, user: CurrentUser) -> di
     if body.day is not None:
         if body.day < today():
             raise HTTPException(400, "Choose today or a later day.")
+        if body.day > today() + timedelta(days=730):
+            raise HTTPException(400, "Choose a day within the next two years.")
         if task.status == "done":
             raise HTTPException(400, "Finished tasks stay on the day you did them.")
         task.day = body.day

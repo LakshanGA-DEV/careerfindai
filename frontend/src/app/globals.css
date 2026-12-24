@@ -147,7 +147,7 @@
   }
   /* The one card that matters most now: its edge is always moving. */
   .neon-live {
-    animation: turn 7s linear infinite;
+    animation: turn 7s steps(84) infinite; /* a dozen small steps a second look smooth and cost little */
   }
   .neon-solar {
     --from: var(--color-solar);
@@ -312,7 +312,7 @@
     position: absolute;
     inset: 0;
     background: linear-gradient(90deg, transparent 30%, rgb(255 255 255 / 0.55), transparent 70%) 0 0 / 200% 100%;
-    animation: shimmer 2.8s linear infinite;
+    animation: shimmer 2.8s steps(56) infinite;
   }
   .word {
     display: inline-block;
@@ -323,7 +323,7 @@
     background-clip: text;
     -webkit-background-clip: text;
     color: transparent;
-    animation: shimmer 6s linear infinite;
+    animation: shimmer 6s steps(110) infinite;
   }
   .marquee {
     mask-image: linear-gradient(90deg, transparent, black 9%, black 91%, transparent);

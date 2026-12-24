@@ -15,6 +15,7 @@ from app.integrations.job_sources.base import (
     ProviderNotFound,
     ProviderRateLimited,
     ProviderUnavailable,
+    RawJob,
     safe_url,
 )
 from app.modules.jobs.ingest import claim_source, due_sources, freshness, sync_source, verify_listing
@@ -243,3 +244,8 @@ def test_live_provider(adapter, board):
     assert result.fetched > 0
     for job in result.jobs[:20]:
         assert job.external_id and job.title and job.source_url.startswith("https://")
+
+
+def test_a_broken_character_in_one_listing_is_dropped():
+    job = RawJob(external_id="1", title="Back\x00end \ud83dEngineer", description="Python\x00", source_url="https://a.example", apply_url="https://a.example")
+    assert (job.title, job.description) == ("Backend Engineer", "Python")

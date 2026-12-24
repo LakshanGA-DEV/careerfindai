@@ -66,6 +66,12 @@ class RawJob:
     salary_period: str = ""
     salary_kind: str = ""
 
+    def __post_init__(self) -> None:
+        """One broken character in one listing must not stop a whole source: databases refuse NUL and half characters."""
+        for name, value in vars(self).items():
+            if isinstance(value, str):
+                setattr(self, name, value.replace("\x00", "").encode("utf-8", "ignore").decode())
+
 
 @dataclass
 class FetchResult:

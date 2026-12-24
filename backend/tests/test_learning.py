@@ -280,3 +280,8 @@ def test_calendar_text_is_escaped():
 
 def test_calendar_is_private(client):
     assert client.get("/api/v1/planner/calendar.ics").status_code == 401
+
+
+@pytest.mark.parametrize("start", ["0001-01-01", "9999-12-31"])
+def test_the_planner_survives_impossible_weeks(member, start):
+    assert member.get("/api/v1/planner", params={"start": start, "days": 42}).status_code == 200

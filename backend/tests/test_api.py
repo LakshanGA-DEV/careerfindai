@@ -626,3 +626,11 @@ def test_a_lost_password_can_be_reset_on_the_server(member, capsys):
     assert member.get("/api/v1/profile").status_code == 401, "older sessions end"
     assert member.post("/api/v1/auth/login", json={"email": "asha@example.com", "password": "violet-harbor-42"}).status_code == 401
     assert member.post("/api/v1/auth/login", json={"email": "asha@example.com", "password": password}).status_code == 200
+
+
+def test_values_the_database_refuses_are_explained(member):
+    """PostgreSQL refuses NUL in text, SQLite accepts it. Neither may end in a server error."""
+    assert member.get("/api/v1/jobs", params={"q": "a\x00b"}).status_code in (200, 422)
+    project = {"title": "a\x00b", "description": "x", "kind": "academic", "skills": ["python"]}
+    assert member.post("/api/v1/profile/projects", json=project).status_code in (200, 201, 422)
+    assert member.get("/api/v1/profile").status_code == 200

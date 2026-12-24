@@ -8,7 +8,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
-from sqlalchemy.exc import IntegrityError, OperationalError
+from sqlalchemy.exc import DataError, IntegrityError, OperationalError
 
 from app.core.clock import set_zone
 from app.core.config import get_settings
@@ -99,6 +99,12 @@ async def invalid_input(_: Request, error: RequestValidationError) -> JSONRespon
 async def already_there(_: Request, __: IntegrityError) -> JSONResponse:
     """Two identical requests at the same moment, such as a double click. The first one has been saved."""
     return JSONResponse({"detail": "This was already saved."}, 409)
+
+
+@app.exception_handler(DataError)
+async def cannot_be_stored(_: Request, __: DataError) -> JSONResponse:
+    """PostgreSQL refuses some values that Python accepts, such as text with a NUL character."""
+    return JSONResponse({"detail": "Something you entered contains characters or numbers that cannot be saved. Please remove them and try again."}, 422)
 
 
 @app.exception_handler(OperationalError)
