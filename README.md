@@ -113,7 +113,7 @@ Matching, plans and interview reviews use fixed rules, so the same input always 
 
 | Suite | Run it with | Size |
 |---|---|---|
-| Backend | `pytest` in `backend` | 391 tests, on SQLite and PostgreSQL |
+| Backend | `pytest` in `backend` | 392 tests, on SQLite and PostgreSQL |
 | Frontend | `npm test` in `frontend` | 26 tests |
 | Browser | `npm run build`, then `npm run e2e` in `frontend` | 28 tests, with accessibility and phone checks |
 

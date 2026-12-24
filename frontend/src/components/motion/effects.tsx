@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { motion, useScroll, useSpring } from "motion/react";
+import { motion, useSpring } from "motion/react";
 import { useCalm } from "@/lib/calm";
 
 const CARDS = ".panel, .neon, [data-stagger] > *";
@@ -83,7 +83,20 @@ export function Effects() {
 
 /** How far down the page you are, as a line of light at the top. */
 export function ScrollLight() {
-  const { scrollYProgress } = useScroll();
-  const scaleX = useSpring(scrollYProgress, { stiffness: 140, damping: 28, restDelta: 0.001 });
+  const scaleX = useSpring(0, { stiffness: 140, damping: 28, restDelta: 0.001 });
+  useEffect(() => {
+    // Measured here because pages also grow while their data arrives, without anyone scrolling.
+    const measure = () => {
+      const room = document.documentElement.scrollHeight - window.innerHeight;
+      scaleX.set(room > 40 ? Math.min(1, window.scrollY / room) : 0);
+    };
+    const size = new ResizeObserver(measure);
+    size.observe(document.body);
+    window.addEventListener("scroll", measure, { passive: true });
+    return () => {
+      size.disconnect();
+      window.removeEventListener("scroll", measure);
+    };
+  }, [scaleX]);
   return <motion.div aria-hidden style={{ scaleX }} className="from-solar via-infrared to-violet fixed inset-x-0 top-0 z-50 h-[3px] origin-left bg-linear-to-r shadow-[0_0_14px_var(--color-infrared)]" />;
 }
