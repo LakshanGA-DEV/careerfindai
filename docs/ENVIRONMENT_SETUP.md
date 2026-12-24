@@ -3,25 +3,47 @@
 ## With Docker
 
 ```bash
-cp .env.example .env      # set POSTGRES_PASSWORD
-docker compose up --build --wait
+./start.sh
 ```
 
-Open <http://localhost:3000>. The first listings arrive within a minute or two.
+On a Mac you can also double-click `start.command` in Finder. The script
+
+1. opens Docker Desktop if it is not running, and waits for it,
+2. creates `.env` with a random database password, once,
+3. uses the next free port if 3000 is taken,
+4. builds and starts everything, then opens the browser.
+
+`./start.sh stop` stops it and keeps your data. Run `./start.sh` again after new code.
+
+On Windows, run it in Git Bash or WSL. To do the same by hand, copy `.env.example` to `.env`, write a password after `POSTGRES_PASSWORD=`, and run `docker compose up --build --wait`.
+
+The first listings arrive within a minute or two, and the page shows them by itself.
+
+### When it does not start
+
+| Message | What to do |
+| --- | --- |
+| `Cannot connect to the Docker daemon` | Docker Desktop is closed. Open it and wait until it says that the engine is running |
+| `required variable POSTGRES_PASSWORD is missing` | There is no password in `.env`. `./start.sh` adds one |
+| `password authentication failed` | `.env` was replaced after the first start, and the database knows only the old password. Put the old one back |
 
 ## Without Docker
 
 You need Python 3.11 or newer and Node.js 22 or newer.
 
+The API and the worker:
+
 ```bash
-# Terminal 1: API and worker
 cd backend
 python3 -m venv .venv && . .venv/bin/activate
 pip install -r requirements.lock && pip install -e '.[dev]'
 python -m app.cli migrate
 uvicorn app.main:app --reload --port 8000
+```
 
-# Terminal 2: web app
+The web app, in a second terminal:
+
+```bash
 cd frontend
 npm ci
 npm run dev
@@ -45,13 +67,16 @@ All settings are in [.env.example](../.env.example), and none is required for lo
 
 Run these in `backend`:
 
-```bash
-python -m app.cli migrate            # create or upgrade the database
-python -m app.cli sync               # read every due source now
-python -m app.cli make-admin EMAIL   # give an account access to /admin
-python -m app.cli check-links        # check learning resources and careers pages
-python scripts/write_reference.py    # update the API and database pages
-```
+| Command | What it does |
+| --- | --- |
+| `python -m app.cli migrate` | Creates or upgrades the database |
+| `python -m app.cli sync` | Reads every due source now |
+| `python -m app.cli make-admin EMAIL` | Gives an account access to `/admin` |
+| `python -m app.cli reset-password EMAIL` | Sets a new random password for someone who lost theirs, and ends their sessions |
+| `python -m app.cli check-links` | Checks learning resources and careers pages |
+| `python scripts/write_reference.py` | Updates the API and database pages |
+
+With Docker, put `docker compose exec api` in front of the first five.
 
 ## Working offline
 

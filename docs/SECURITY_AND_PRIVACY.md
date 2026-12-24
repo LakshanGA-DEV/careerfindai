@@ -33,12 +33,13 @@
 - *Settings* has a download of everything stored about you, and account deletion, which removes rows and files.
 - GitHub import reads public repository names, descriptions, topics and languages after consent. It does not read code.
 - Logs contain ids, paths and counts. They do not contain passwords, resumes or interview answers. Error records keep the kind and place of an error, not its message.
+- Dictated answers reach the server as text only. The browser may use its maker's service to recognise the sound, and the page says so before the microphone is used.
 - There are no trackers or outside scripts. Fonts and the Python runtime come from the same site.
 
 ## Known limits
 
 - **Rate limits are kept in memory.** With several API processes, each one counts separately. Use a shared limiter in front then.
-- **No email.** Addresses are not verified and forgotten passwords cannot be reset yet. Do not open this to the public before adding both.
+- **No email.** Addresses are not verified and a forgotten password can only be reset by whoever runs the server. Do not open this to the public before adding both.
 - **Inline scripts** are allowed by the content policy, because Next.js needs them for static pages.
 - Files are not scanned for viruses. They are only opened by their owner.
 - The project has had tests and a review by its author, but no outside security audit.

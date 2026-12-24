@@ -20,11 +20,13 @@ CareerForge keeps it connected. The jobs you save decide what you learn, what yo
 - **Sorts jobs into Reach, Target and Accessible** for you personally. Whether a company is famous plays no part.
 - **Explains every score:** the skills you have, the ones to learn, and the sentence in the listing that asks for them.
 - **Builds a learning plan** from the jobs you saved, prerequisites first, with practice, a project and a short check for each topic.
-- **Plans your week** around your study days, and replans when you miss some.
-- **Runs practice interviews:** technical, coding, project and behavioural, with follow-up questions and a detailed report. Python code runs safely in your own browser.
+- **Checks what you know** with 283 questions on 41 topics. A new check brings new questions.
+- **Plans your week** around your study days, replans when you miss some, and exports to your calendar.
+- **Runs practice interviews:** technical, coding, project and behavioural, with follow-up questions and a detailed report. Type your answers or speak them. Python code runs safely in your own browser.
 - **Compares your resume** with a job and suggests what to make clearer. It never edits your file.
 - **Shows companies** with their open jobs, the technologies they ask for, and their published hiring steps where they exist.
-- **Tracks** saved jobs, applications, alerts and progress.
+- **Tracks** saved jobs, applications, alerts and progress, with a map of your skills around your goal.
+- **Finds anything** with `⌘ K` or `Ctrl K`.
 
 It does not promise a job. A score describes how well a profile fits a listing, not the chance of being hired.
 
@@ -36,7 +38,8 @@ It does not promise a job. A score describes how well a profile fits a listing, 
 | ![Learning plan](docs/screenshots/learning-plan.jpg) **Learning plan** | ![Skill gaps](docs/screenshots/skill-gaps.jpg) **Skill gaps** |
 | ![Mock interview](docs/screenshots/mock-interview.jpg) **Mock interview** | ![Interview report](docs/screenshots/interview-report.jpg) **Interview report** |
 | ![Coding practice](docs/screenshots/coding-practice.jpg) **Coding practice** | ![Company Insights](docs/screenshots/companies.jpg) **Company Insights** |
-| ![Weekly planner](docs/screenshots/weekly-planner.jpg) **Weekly planner** | ![Dashboard](docs/screenshots/dashboard.jpg) **Dashboard** |
+| ![Progress](docs/screenshots/progress.jpg) **Progress and skill map** | ![Dashboard](docs/screenshots/dashboard.jpg) **Dashboard** |
+| ![Weekly planner](docs/screenshots/weekly-planner.jpg) **Weekly planner** | ![Search](docs/screenshots/search.jpg) **Search with `⌘ K`** |
 
 <p align="center">
   <img src="docs/screenshots/phone-home.jpg" width="240" alt="Dashboard on a phone">
@@ -48,17 +51,15 @@ The jobs in the pictures are real listings, read on 24 December 2026. The accoun
 
 ## Quick start
 
-You need Docker with Compose.
+You need [Docker Desktop](https://www.docker.com/products/docker-desktop).
 
 ```bash
 git clone https://github.com/LakshanGA-DEV/careerfindai.git
 cd careerfindai
-cp .env.example .env
-# put a password into .env, for example the output of: openssl rand -hex 24
-docker compose up --build --wait
+./start.sh
 ```
 
-Open <http://localhost:3000>. The first listings arrive within a minute or two.
+The script opens Docker if it is closed, creates the settings with a random password, starts everything and opens the browser. On a Mac you can also double-click `start.command`. The first start takes several minutes, and the first listings arrive a minute or two later.
 
 <details>
 <summary>Without Docker</summary>
@@ -110,18 +111,20 @@ Matching, plans and interview reviews use fixed rules, so the same input always 
 
 ## Tests
 
-```bash
-cd backend && pytest                      # 260 tests, also run on PostgreSQL
-cd frontend && npm test                   # 24 unit tests
-npm run build && npm run e2e              # 21 browser tests with accessibility and phone checks
-```
+| Suite | Run it with | Size |
+|---|---|---|
+| Backend | `pytest` in `backend` | 391 tests, on SQLite and PostgreSQL |
+| Frontend | `npm test` in `frontend` | 26 tests |
+| Browser | `npm run build`, then `npm run e2e` in `frontend` | 28 tests, with accessibility and phone checks |
+
+How good are the rules? On the labelled examples in `backend/evaluation`, skills are found with 0.991 precision and 0.991 recall, years of experience are read right in 18 of 18 sentences, and the interview review puts 24 of 24 answer pairs in the right order. These sets are small and written by me, so read them as a check against mistakes, not as a promise.
 
 [Test strategy](docs/TESTING_STRATEGY.md)
 
 ## What is not finished
 
-- Interviews are in text. There is no voice.
-- No email yet, so there is no address verification, password reset or alert by mail.
+- Speaking your answers uses the browser's own speech recognition. It works in Chrome, Edge and Safari, and accents are recognised as well as the browser manages.
+- No email yet, so there is no address verification, reset link or alert by mail. Whoever runs the server can reset a password.
 - Only the job boards in the catalogue are read. LinkedIn, Indeed and Naukri offer no open API for this, and I do not scrape them.
 - The interview review looks for ideas and structure. It can miss a wrong statement that sounds right.
 - Study hours and score thresholds are reasoned assumptions and have not been compared with real outcomes.

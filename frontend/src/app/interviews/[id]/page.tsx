@@ -171,11 +171,12 @@ function Question({ session, question, onNext }: { session: InterviewView; quest
   const reader = useReader();
   const voice = useDictation((sentence) => setAnswer((text) => (text.trim() ? `${text.trimEnd()} ${sentence}` : sentence)));
   const { read } = reader;
+  const spoken = question.problem ? `${question.prompt}. ${question.problem.statement}` : question.prompt;
   useEffect(() => {
     opened.current = Date.now();
     heading.current?.focus();
-    if (readsAloud()) read(question.prompt);
-  }, [read, question.prompt]);
+    if (readsAloud()) read(spoken);
+  }, [read, spoken]);
   useEffect(() => keepAnswer(question.id, answer || (question.problem && code !== question.problem.starter) ? { answer, code } : null), [question, answer, code]);
   const speak = () => {
     if (reader.speaking) {
@@ -184,7 +185,7 @@ function Question({ session, question, onNext }: { session: InterviewView; quest
     }
     setReadsAloud(true);
     voice.stop();
-    read(question.prompt);
+    read(spoken);
   };
   const dictate = () => {
     if (voice.listening) return voice.stop();
