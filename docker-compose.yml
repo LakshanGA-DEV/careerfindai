@@ -1,0 +1,71 @@
+# The complete stack on one machine: docker compose up --build
+# Only the web app is published. Put an HTTPS proxy in front of it before sharing it with other people.
+name: careerforge
+
+x-api: &api
+  build: ./backend
+  image: careerforge-api
+  environment: &settings
+    ENVIRONMENT: ${ENVIRONMENT:-development}
+    DATABASE_URL: postgresql+psycopg://careerforge:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@db:5432/careerforge
+    ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:3000}
+    # Requests arrive through the web container, so its forwarded client address is trusted.
+    FORWARDED_ALLOW_IPS: 10.0.0.0/8,172.16.0.0/12,192.168.0.0/16
+    WORKER_IN_API: "false"
+    LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    DEMO_DATA: ${DEMO_DATA:-false}
+    ADZUNA_APP_ID: ${ADZUNA_APP_ID:-}
+    ADZUNA_APP_KEY: ${ADZUNA_APP_KEY:-}
+    GITHUB_TOKEN: ${GITHUB_TOKEN:-}
+    LLM_BASE_URL: ${LLM_BASE_URL:-}
+    LLM_API_KEY: ${LLM_API_KEY:-}
+    LLM_MODEL: ${LLM_MODEL:-}
+    LLM_FALLBACK_MODEL: ${LLM_FALLBACK_MODEL:-}
+    LLM_DAILY_BUDGET_USD: ${LLM_DAILY_BUDGET_USD:-1.0}
+    LLM_INPUT_COST_PER_MILLION: ${LLM_INPUT_COST_PER_MILLION:-0}
+    LLM_OUTPUT_COST_PER_MILLION: ${LLM_OUTPUT_COST_PER_MILLION:-0}
+  volumes: [files:/data/files]
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: careerforge
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: careerforge
+    volumes: [database:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U careerforge"]
+      interval: 5s
+      retries: 12
+    restart: unless-stopped
+
+  migrate:
+    <<: *api
+    command: ["python", "-m", "app.cli", "migrate"]
+    depends_on: { db: { condition: service_healthy } }
+
+  api:
+    <<: *api
+    depends_on: { migrate: { condition: service_completed_successfully } }
+    restart: unless-stopped
+
+  worker:
+    <<: *api
+    command: ["python", "-m", "app.worker"]
+    healthcheck: { disable: true }
+    depends_on: { migrate: { condition: service_completed_successfully } }
+    restart: unless-stopped
+
+  web:
+    build:
+      context: ./frontend
+      args: { API_URL: "http://api:8000" }
+    image: careerforge-web
+    ports: ["${WEB_PORT:-3000}:3000"]
+    depends_on: { api: { condition: service_healthy } }
+    restart: unless-stopped
+
+volumes:
+  database:
+  files:
