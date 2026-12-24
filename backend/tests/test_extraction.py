@@ -196,3 +196,8 @@ def test_a_listing_written_in_lower_case():
 def test_github_actions_is_not_git():
     assert set(find_skills("GitHub Actions pipelines")) == {"cicd"}
     assert "git" in find_skills("your GitHub profile")
+
+
+def test_an_object_oriented_language_is_about_the_language():
+    assert "oop" not in find_skills("Proficiency in one or more object-oriented programming languages like Java, C/C++, Scala, Python")
+    assert "oop" in find_skills("Strong object-oriented programming and design skills")

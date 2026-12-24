@@ -10,7 +10,7 @@ Last updated: 24 December 2026.
 | Profile, skills, projects, experience | Done | |
 | Resume reading (PDF, DOCX) | Done | Text files only. A scanned page without text is refused with an explanation |
 | GitHub import | Partial | Public repository details. Code is not analysed |
-| Greenhouse, Lever, Ashby, SmartRecruiters, Remotive | Done | On 24 December 2026 all 19 feeds answered: 3,044 listings read, 564 technical jobs stored. The *Live sources* workflow repeats this every week |
+| Greenhouse, Lever, Ashby, SmartRecruiters, Remotive | Done | On 24 December 2026 all 19 feeds answered: 3,048 listings read, 566 technical jobs stored, 545 left after removing duplicates. The *Live sources* workflow repeats this every week |
 | Adzuna | Needs a key | Tested with a recorded answer |
 | Extraction, duplicates, expiry, freshness labels | Done | Rules, measured on a small labelled set. Stored listings are read again when the rules improve |
 | Matching, readiness, eligibility, comparison | Done | Thresholds are not calibrated on hiring outcomes |
