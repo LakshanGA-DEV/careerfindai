@@ -6,6 +6,8 @@
 [![Live sources](https://github.com/LakshanGA-DEV/careerfindai/actions/workflows/live-sources.yml/badge.svg)](https://github.com/LakshanGA-DEV/careerfindai/actions/workflows/live-sources.yml)
 ![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)
 
+**[See it in action](#screenshots)**: screenshots of the main pages.
+
 ![Home page with the three starting questions](docs/screenshots/home.jpg)
 
 ## Why I built it
