@@ -6,6 +6,7 @@ question, and the report says so.
 """
 
 import re
+from functools import lru_cache
 
 WEIGHTS = {
     "knowledge": {"correctness": 0.5, "reasoning": 0.2, "communication": 0.15, "practical": 0.15},
@@ -22,7 +23,7 @@ DIMENSION_NAMES = {
     "relevance": "Relevance",
 }
 
-_REASONING = re.compile(r"\b(because|so that|therefore|trade-?offs?|however|depends|instead|which means|as a result|the reason|if .{3,60} then|on the other hand|whereas|alternativ\w+|downside|cost of)\b", re.I)
+_REASONING = re.compile(r"\b(because|since|otherwise|to avoid|so(?! (far|on|much|many|called)\b)|but|therefore|trade-?offs?|however|depends|instead|which means|as a result|the reason|if .{3,60} then|on the other hand|whereas|alternativ\w+|downside|cost of)\b", re.I)
 _EXAMPLE = re.compile(r"\b(for example|for instance|such as|e\.g|in my project|i built|i used|we used|i would|when i|in practice|at my)\b", re.I)
 _STRUCTURE = re.compile(r"\b(first|second|then|next|after that|finally|to start|in short|overall|to summari[sz]e|the main)\b", re.I)
 _FILLER = re.compile(r"\b(um+|uh+|basically|actually|you know|kind of|sort of|i guess|like,)\b", re.I)
@@ -49,7 +50,7 @@ _DENIAL = re.compile(
 _DENIED_AFTER = re.compile(r"^\W*(?:\w+\W+){0,2}?(never (help|work|matter)s?|(is|are) (useless|pointless|not (needed|necessary|useful))|(do|does)(n't| not) (help|matter|work|prevent))\b", re.I)
 
 
-_NEGATIVE_IDEA = re.compile(r"\b(no|not|never|without|avoid|n't)\b")
+_NEGATIVE_IDEA = re.compile(r"\b(no|not|never|without|avoid|n't|misleads?|useless)\b")
 
 
 _COSTS = {"1": "1", "one": "1", "constant": "1", "n": "n", "m": "m", "log n": "log n", "n log n": "n log n", "n squared": "n^2", "n square": "n^2", "n plus m": "n + m", "n + m": "n + m", "n times m": "n * m"}
@@ -70,18 +71,60 @@ def prose(text: str) -> float:
     return max(0.15, min(1.0, (share - 0.06) / 0.16))
 
 
+def _alternatives(pattern: str) -> list[str]:
+    """Split "a|b(c|d)|e" at its outer bars only."""
+    parts, depth, start, index = [], 0, 0, 0
+    while index < len(pattern):
+        char = pattern[index]
+        if char == "\\":
+            index += 1
+        elif char in "([":
+            depth += 1
+        elif char in ")]":
+            depth -= 1
+        elif char == "|" and depth == 0:
+            parts.append(pattern[start:index])
+            start = index + 1
+        index += 1
+    return [*parts, pattern[start:]]
+
+
+@lru_cache(maxsize=2048)
+def whole_words(pattern: str) -> re.Pattern[str]:
+    """An idea starts where a word starts: "ack" is not in "back", and "id" is not in "video" or "ideal"."""
+    parts = []
+    for part in _alternatives(pattern):
+        if re.fullmatch(r"[a-z]{1,3}", part):
+            part += r"(?:s|es|[a-z]?(?:ed|ing))?(?![a-z])"  # log, logs, logged, logging
+        parts.append(rf"(?<![a-z0-9])(?:{part})" if re.match(r"\(*(\?:)?[a-z0-9]", part) else f"(?:{part})")
+    return re.compile("|".join(parts), re.S)
+
+
 def mentions(label: str, pattern: str, text: str) -> tuple[bool, bool]:
     """Whether the idea is stated, and whether it is named only to turn it down."""
     denied = False
+    rule = whole_words(pattern)
     if _NEGATIVE_IDEA.search(f"{label.lower()} {pattern}"):
-        return bool(re.search(pattern, text, re.S)), False  # the idea itself is a "do not"
-    for match in re.finditer(pattern, text, re.S):
+        return bool(rule.search(text)), False  # the idea itself is a "do not"
+    for match in rule.finditer(text):
         start = max(text.rfind(mark, 0, match.start()) for mark in ".!?;,\n") + 1
         if _DENIAL.search(text[start : match.start()]) or _DENIED_AFTER.search(text[match.end() : match.end() + 50]):
             denied = True
         else:
             return True, False
     return False, denied
+
+
+def word_stems(text: str) -> set[str]:
+    """Words cut to their first five letters, so "partition" and "partitioned" count as one."""
+    return {w[:5] for w in re.findall(r"[a-z][a-z0-9_]{2,}", text.lower()) if w not in _SMALL_WORDS}
+
+
+def on_subject(text: str, subject: list[str]) -> float:
+    """1 when the answer uses words that belong to this question. General advice that would suit any question gets less."""
+    if not subject:
+        return 1.0
+    return (0.4, 0.9, 1.0)[min(2, len(word_stems(text) & set(subject)))]
 
 
 def mid_sentence(label: str) -> str:
@@ -139,10 +182,11 @@ def evaluate_knowledge(answer: str, rubric: dict) -> dict:
     # Naming key terms without explaining them is not a full answer.
     substance = min(1.0, words / (9 * max(1, len(hits)))) if hits else 0
     flow = prose(text)
-    correctness = max(0, round(100 * coverage * (0.4 + 0.6 * substance) * flow) - 20 * len(incorrect))
+    subject = on_subject(lowered, rubric.get("subject", []))
+    correctness = max(0, round(100 * coverage * (0.4 + 0.6 * substance) * flow * subject) - 20 * len(incorrect))
     # Clear talk about something else is not an answer, so the other parts follow how much of it is on the subject.
-    on_topic = (0.2 + 0.8 * min(1.0, coverage / 0.4)) * flow * (0.6 if incorrect and correctness < 30 else 1)
-    reasons = len(_REASONING.findall(text))
+    on_topic = (0.2 + 0.8 * min(1.0, coverage / 0.4)) * flow * subject * (0.6 if incorrect and correctness < 30 else 1)
+    reasons = sum(1 for _ in _REASONING.finditer(text))
     reasoning = round(min(100, 25 * coverage + 30 * min(reasons, 2.5)) * on_topic)
     practical = round(min(100, 25 * bool(hits) + 45 * bool(_EXAMPLE.search(text)) + 15 * bool(_NUMBER.search(text)) + 15 * coverage) * on_topic)
     communication, notes = _communication(text)
@@ -165,7 +209,7 @@ def evaluate_behavioural(answer: str, rubric: dict) -> dict:
     text = answer.strip()
     words = _words(text)
     if rubric.get("points"):
-        labels = [(p["label"], re.search(p["pattern"], text.lower(), re.S)) for p in rubric["points"]]
+        labels = [(p["label"], whole_words(p["pattern"]).search(text.lower())) for p in rubric["points"]]
     else:
         labels = [(name, pattern.search(text)) for name, pattern in STAR.items()]
     hits = [name for name, found in labels if found]

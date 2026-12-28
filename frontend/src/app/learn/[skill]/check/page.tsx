@@ -80,6 +80,11 @@ export default function CheckPage() {
             <Button look="outline" onClick={load}>
               Try again
             </Button>
+            {result.correct < result.total && (
+              <LinkButton look="quiet" href="/learn/mistakes">
+                Review my mistakes
+              </LinkButton>
+            )}
           </div>
         </Neon>
         <h2 className="mt-8 mb-3 text-xl font-semibold">Review</h2>
@@ -119,7 +124,7 @@ export default function CheckPage() {
       setResult(outcome);
       window.scrollTo({ top: 0 });
       if (outcome.passed) setTimeout(() => sparks(null, 100), 700);
-      void refresh("/curriculum", "/lessons", "/dashboard", "/matches", "/profile", "/progress", "/planner", "/skill-gaps");
+      void refresh("/curriculum", "/lessons", "/dashboard", "/matches", "/profile", "/progress", "/planner", "/skill-gaps", "/mistakes", "/skill-impact");
     } catch (e) {
       setError(errorText(e));
     }

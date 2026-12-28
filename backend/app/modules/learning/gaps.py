@@ -1,6 +1,6 @@
 """Compares a candidate with the jobs they care about and ranks what to learn next."""
 
-from collections import defaultdict
+from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 
 from sqlalchemy import select
@@ -22,9 +22,11 @@ BASELINE_WEIGHT = 0.5
 class Demand:
     skill: str
     needed: int = 1
+    levels: list[int] = field(default_factory=list)
     required_in: list[JobListing] = field(default_factory=list)
     preferred_in: list[JobListing] = field(default_factory=list)
     alternatives: set[str] = field(default_factory=set)
+    instead_of: set[str] = field(default_factory=set)  # this skill would do in place of these
     from_baseline: bool = False
 
 
@@ -51,29 +53,50 @@ def target_jobs(db: Session, user_id: str) -> tuple[list[JobListing], str]:
     return list(db.scalars(base).all()), "closest"
 
 
-def collect_demand(jobs: list[JobListing], roles: list[str]) -> dict[str, Demand]:
+def collect_demand(jobs: list[JobListing], roles: list[str], skills: dict[str, SkillState] | None = None, chosen: bool = True) -> dict[str, Demand]:
+    """What the jobs ask for, per skill. "Java, Go or Python" asks for one of them, so only one is counted.
+
+    `chosen` says the person picked these jobs. Then the most demanding one sets the level. Otherwise the usual level does,
+    so a single senior listing among the closest matches does not raise the bar for everything.
+    """
+    skills = skills or {}
     demand: dict[str, Demand] = {}
+    choices: list[tuple[JobListing, str, list[str]]] = []
+
+    def count(job: JobListing, key: str, kind: str) -> Demand:
+        item = demand.setdefault(key, Demand(key))
+        item.levels.append(NEEDED_LEVEL.get(job.seniority, 2))
+        (item.required_in if kind == "required" else item.preferred_in).append(job)
+        return item
+
     for job in jobs:
-        needed = NEEDED_LEVEL.get(job.seniority, 2)
-        groups: dict[int, set[str]] = defaultdict(set)
+        groups: dict[tuple[int, str], list[str]] = defaultdict(list)
         for requirement in job.requirements:
             if requirement.any_of_group:
-                groups[requirement.any_of_group].add(requirement.skill_key)
-        for requirement in job.requirements:
-            item = demand.setdefault(requirement.skill_key, Demand(requirement.skill_key))
-            item.needed = max(item.needed, needed)
-            (item.required_in if requirement.kind == "required" else item.preferred_in).append(job)
-            if requirement.any_of_group:
-                item.alternatives |= groups[requirement.any_of_group] - {requirement.skill_key}
+                groups[(requirement.any_of_group, requirement.kind)].append(requirement.skill_key)
+            else:
+                count(job, requirement.skill_key, requirement.kind)
+        choices += [(job, kind, keys) for (_, kind), keys in groups.items()]
+    core = ROLE_BY_KEY[roles[0]].core if roles else ()
+    asked = {key: len(item.required_in) for key, item in demand.items()}
+    options = Counter(key for _, _, keys in choices for key in keys)
+    for job, kind, keys in choices:
+        # The option you know best, then what other jobs insist on, your role's basics, the most common option, and the quicker one to learn.
+        best = min(keys, key=lambda k: (-(skills[k].level if k in skills else 0), -asked.get(k, 0), k not in core, -options[k], SKILL_BY_KEY[k].hours, k))
+        count(job, best, kind).alternatives.update(set(keys) - {best})
+        for key in keys:
+            if key != best:
+                demand.setdefault(key, Demand(key)).instead_of.add(best)
+    for item in demand.values():
+        if item.levels:
+            item.needed = max(item.levels) if chosen else sorted(item.levels)[len(item.levels) // 2]
     if len(jobs) < 3 and roles:
         # Too little evidence from real listings: add the curated role foundation, clearly marked.
         for key in ROLE_BY_KEY[roles[0]].core:
-            demand.setdefault(key, Demand(key, needed=2, from_baseline=True))
+            item = demand.setdefault(key, Demand(key, needed=2, from_baseline=True))
+            if not item.required_in and not item.preferred_in:
+                item.needed, item.from_baseline = 2, True
     return demand
-
-
-def _covered_by_alternative(item: Demand, skills: dict[str, SkillState]) -> bool:
-    return any(k in skills and skills[k].level >= min(item.needed, 2) for k in item.alternatives)
 
 
 def analyse(db: Session, user_id: str, job: JobListing | None = None) -> dict:
@@ -83,7 +106,7 @@ def analyse(db: Session, user_id: str, job: JobListing | None = None) -> dict:
         jobs, basis = [job], "job"
     else:
         jobs, basis = target_jobs(db, user_id)
-    demand = collect_demand(jobs, candidate.roles if job is None else [])
+    demand = collect_demand(jobs, candidate.roles if job is None else [], candidate.skills, chosen=basis != "closest")
     return build_report(candidate, jobs, demand, basis) | {"practical": practical_gaps(db, user_id, demand)}
 
 
@@ -119,8 +142,9 @@ def build_report(candidate: Candidate, jobs: list[JobListing], demand: dict[str,
         row["why"] = explain(row)
         if shortfall == 0:
             covered.append(row)
-        elif _covered_by_alternative(item, candidate.skills):
-            row["why"] = f"An alternative you already know can satisfy this: {', '.join(SKILL_BY_KEY[k].inline for k in sorted(item.alternatives) if k in candidate.skills)}."
+        elif item.instead_of and not item.required_in and not item.from_baseline:
+            others = " or ".join(SKILL_BY_KEY[k].inline for k in sorted(item.instead_of))
+            row["why"] = f"The listings accept {others} instead, so you do not need both."
             optional.append(row)
         elif not item.required_in and not item.from_baseline:
             optional.append(row)

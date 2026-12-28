@@ -459,7 +459,7 @@ def _routes():
             yield method.upper(), path
 
 
-PUBLIC = {"/api/v1/auth/signup", "/api/v1/auth/login", "/api/v1/auth/logout", "/api/v1/auth/me", "/api/v1/catalog", "/api/v1/jobs", "/api/v1/jobs/status", "/api/v1/jobs/{job_id}", "/api/v1/jobs/{job_id}/verify", "/api/v1/companies", "/api/v1/companies/{slug}", "/health", "/health/ready"}
+PUBLIC = {"/api/v1/auth/signup", "/api/v1/auth/login", "/api/v1/auth/logout", "/api/v1/auth/me", "/api/v1/catalog", "/api/v1/jobs", "/api/v1/jobs/status", "/api/v1/market", "/api/v1/jobs/{job_id}", "/api/v1/jobs/{job_id}/verify", "/api/v1/companies", "/api/v1/companies/{slug}", "/health", "/health/ready"}
 
 
 def test_every_private_route_needs_a_session(client):

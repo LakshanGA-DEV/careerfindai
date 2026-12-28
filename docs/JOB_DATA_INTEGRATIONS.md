@@ -32,6 +32,10 @@ When the reading rules improve, stored listings are read again at the next visit
 
 Sources are read every 12 hours by default. After failures the pause grows from 15 minutes to a day.
 
+## Job Market
+
+The Job Market page counts the stored listings of one role and country: skills, years, levels, work style, cities, employers and stated pay. Pay is shown only when at least three listings state it in the same currency. With fewer than ten listings the page says that they are examples and not a trend.
+
 ## What the labels mean
 
 | Label | Meaning |
@@ -45,7 +49,15 @@ A job page shows the source, when it was published, when it was first retrieved,
 
 ## Limits
 
-- Extraction is based on rules. On 32 hand-labelled texts it reached 0.991 precision and 0.991 recall, told required from preferred skills in 0.982 of the cases, and read the years of experience right in 18 of 18 sentences. That is a small set, so expect some mistakes on unusual listings.
+- Extraction is based on rules. The titles, places and pay below were partly collected from mistakes on real listings, so they show that those are fixed, not how often a new one appears.
+
+  | Read from a listing | Examples | Right |
+  | --- | --- | --- |
+  | Role and level from the title | 40 | 40 |
+  | Country and city | 24 | 24 |
+  | Pay, or that none is stated | 12 | 12 |
+
+- On 32 hand-labelled texts it reached 0.991 precision and 0.991 recall, told required from preferred skills in 0.982 of the cases, and read the years of experience right in 18 of 18 sentences. That is a small set, so expect some mistakes on unusual listings.
 - Only the listed boards are read. An employer without jobs here may still be hiring, and the company page links to its careers page.
 - *Live* means that the source listed the job at the last check. An employer can fill a job without closing it.
 

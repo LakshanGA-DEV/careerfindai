@@ -3,7 +3,7 @@
 import { FileText, Trash2, Upload } from "lucide-react";
 import { useState } from "react";
 import { Badge, Button, Panel } from "@/components/ui/basics";
-import { Check, Select } from "@/components/ui/form";
+import { Check, Input, Select } from "@/components/ui/form";
 import { Confirm, Dialog, useToast } from "@/components/ui/overlay";
 import { api, errorText } from "@/lib/api";
 import { shortDate } from "@/lib/format";
@@ -17,6 +17,8 @@ function Review({ document, profile, onClose }: { document: DocumentRecord; prof
   const known = new Set(profile.skills.map((s) => s.skill));
   const [skills, setSkills] = useState<Record<string, number>>(() => Object.fromEntries(document.extraction.skills.map((s) => [s.skill, s.confidence >= 0.7 ? 1 : 0])));
   const [projects, setProjects] = useState<string[]>(() => document.extraction.projects.map((p) => p.title));
+  const work = document.extraction.periods.filter((p) => p.title && p.months);
+  const [months, setMonths] = useState<Record<string, number>>(() => Object.fromEntries(work.map((p) => [p.text, profile.experiences.some((e) => e.title.toLowerCase() === p.title?.toLowerCase()) ? 0 : (p.months ?? 0)])));
   const [busy, setBusy] = useState(false);
   const toast = useToast();
   const confirm = async () => {
@@ -28,6 +30,7 @@ function Review({ document, profile, onClose }: { document: DocumentRecord; prof
             .filter(([, level]) => level > 0)
             .map(([skill, level]) => ({ skill, level })),
           projects: document.extraction.projects.filter((p) => projects.includes(p.title)),
+          experiences: work.filter((p) => (months[p.text] ?? 0) > 0).map((p) => ({ kind: p.kind, title: p.title, organisation: p.organisation ?? "", months: months[p.text] })),
         },
       });
       await refresh("/profile", "/dashboard", "/matches", "/skill-gaps");
@@ -98,12 +101,39 @@ function Review({ document, profile, onClose }: { document: DocumentRecord; prof
           ))}
         </>
       )}
-      {(document.extraction.periods.length > 0 || document.extraction.certifications.length > 0) && (
+      {work.length > 0 && (
+        <>
+          <h3 className="mt-5 mb-1 font-semibold">Work and internships</h3>
+          <p className="text-muted text-sm">The length was worked out from the dates. Correct it if it is wrong.</p>
+          {work.map((p) => (
+            <div key={p.text} className="flex items-center gap-3">
+              <Check
+                className="min-w-0 flex-1"
+                checked={(months[p.text] ?? 0) > 0}
+                onChange={(e) => setMonths({ ...months, [p.text]: e.target.checked ? (p.months ?? 1) : 0 })}
+                label={
+                  <>
+                    {p.title}
+                    <span className="text-muted block text-sm">{[p.organisation, p.kind === "internship" ? "Internship" : "Full-time work"].filter(Boolean).join(", ")}</span>
+                  </>
+                }
+              />
+              {(months[p.text] ?? 0) > 0 && (
+                <span className="flex w-34 items-center gap-2 text-sm">
+                  <Input type="number" min={1} max={720} aria-label={`Months for ${p.title}`} className="!min-h-10 !py-1.5 text-sm" value={months[p.text]} onChange={(e) => setMonths({ ...months, [p.text]: Math.min(720, Math.max(1, Math.round(Number(e.target.value)) || 1)) })} />
+                  months
+                </span>
+              )}
+            </div>
+          ))}
+        </>
+      )}
+      {(document.extraction.periods.length > work.length || document.extraction.certifications.length > 0) && (
         <>
           <h3 className="mt-5 mb-1 font-semibold">Also found</h3>
           <p className="text-muted text-sm">Add these yourself if they matter, so dates and lengths are right.</p>
           <ul className="mt-1.5 list-disc space-y-1 pl-5 text-sm">
-            {[...document.extraction.periods.map((p) => p.text), ...document.extraction.certifications].map((t) => (
+            {[...document.extraction.periods.filter((p) => !work.includes(p)).map((p) => p.text), ...document.extraction.certifications].map((t) => (
               <li key={t}>{t}</li>
             ))}
           </ul>

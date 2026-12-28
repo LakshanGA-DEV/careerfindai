@@ -5,6 +5,7 @@ Level 1 checks a basic idea, 2 a working understanding, 3 a deeper one.
 """
 
 from app.data.quizzes_more import MORE
+from app.data.topics_more import QUIZZES_MORE
 
 Q = tuple[int, str, str, tuple[str, str, str], str]
 
@@ -215,3 +216,5 @@ QUIZZES: dict[str, list[Q]] = {
 
 for _topic, _questions in MORE.items():
     QUIZZES.setdefault(_topic, []).extend(_questions)
+
+QUIZZES |= QUIZZES_MORE

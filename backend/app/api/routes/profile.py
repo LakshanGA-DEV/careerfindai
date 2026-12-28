@@ -352,6 +352,7 @@ def _recount_years(db: Db, user: User) -> None:
 class ConfirmExtraction(BaseModel):
     skills: list[SkillIn] = Field(max_length=100)
     projects: list[ProjectIn] = Field(default=[], max_length=10)
+    experiences: list[ExperienceIn] = Field(default=[], max_length=10)
 
 
 def _document_out(row: UploadedDocument) -> dict:
@@ -411,6 +412,12 @@ def confirm_extraction(document_id: str, body: ConfirmExtraction, user: CurrentU
     for project in body.projects:
         if project.title.lower() not in titles:
             db.add(Project(user_id=user.id, **project.model_dump()))
+    known = {(e.title.lower(), e.organisation.lower()) for e in db.scalars(select(Experience).where(Experience.user_id == user.id))}
+    fresh = [e for e in body.experiences if (e.title.lower(), e.organisation.lower()) not in known]
+    for item in fresh:
+        db.add(Experience(user_id=user.id, **item.model_dump()))
+    if any(e.kind == "professional" for e in fresh):
+        _recount_years(db, user)
     row.confirmed_at = utcnow()
     touch_profile(db, user.id)
     db.commit()

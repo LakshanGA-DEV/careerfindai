@@ -3,7 +3,7 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, HTTPException, Query, Response
 from pydantic import BaseModel, Field, field_validator
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from app.api.deps import CurrentUser, Db, limit, owned, track
 from app.core.clock import today
@@ -26,7 +26,7 @@ from app.llm.gateway import ModelGateway
 from app.llm.prompts import EXPLAIN_TOPIC
 from app.llm.schemas import LessonHelp
 from app.modules.learning import estimator
-from app.modules.learning.assessments import build_check, mark_check
+from app.modules.learning.assessments import build_check, mark_check, open_mistakes
 from app.modules.learning.calendar import study_calendar
 from app.modules.learning.curriculum import PASS_SCORE, active_plan, adapt_plan, generate_plan, plan_view
 from app.modules.learning.gaps import analyse
@@ -213,6 +213,12 @@ def submit_check(skill: str, body: CheckAnswers, db: Db, user: CurrentUser) -> d
     }
 
 
+@router.get("/mistakes")
+def read_mistakes(db: Db, user: CurrentUser) -> list[dict]:
+    """Questions you got wrong the last time you saw them, newest first."""
+    return open_mistakes(db, user.id)
+
+
 def _check_message(score: int, skill: str, changed: bool) -> str:
     if score >= PASS_SCORE:
         return f"Your {SKILL_BY_KEY[skill].inline} level is now confirmed by an assessment, and your job matches use it."
@@ -279,6 +285,23 @@ def rebuild_planner(db: Db, user: CurrentUser) -> dict:
     return {"scheduled": rebuild_schedule(db, user.id, today())}
 
 
+def _finish_lesson(db: Db, user_id: str, task: PlannerTask) -> None:
+    """The last planned session of a lesson completes it, so the plan and the planner tell the same story."""
+    if not task.lesson_key or task.lesson_key.endswith(":check"):
+        return
+    db.flush()
+    plan = active_plan(db, user_id)
+    lesson = next((item for m in plan.modules for item in m.lessons if item.lesson_key == task.lesson_key), None) if plan else None
+    done = db.scalar(select(func.sum(PlannerTask.minutes)).where(PlannerTask.user_id == user_id, PlannerTask.lesson_key == task.lesson_key, PlannerTask.status == "done")) or 0
+    if lesson is None or done < lesson.minutes:
+        return
+    row = db.get(LessonProgress, (user_id, task.lesson_key)) or LessonProgress(user_id=user_id, lesson_key=task.lesson_key, notes="", link="")
+    if row.status != "done":
+        row.status, row.completed_at = "done", utcnow()
+        db.add(row)
+        track(db, user_id, "lesson_completed")
+
+
 class TaskUpdate(BaseModel):
     status: Literal["planned", "done", "skipped"] | None = None
     day: date | None = None
@@ -298,5 +321,7 @@ def update_task(task_id: str, body: TaskUpdate, db: Db, user: CurrentUser) -> di
     if body.status is not None:
         task.status = body.status
         task.completed_at = utcnow() if body.status == "done" else None
+        if body.status == "done":
+            _finish_lesson(db, user.id, task)
     db.commit()
     return _task_out(task)

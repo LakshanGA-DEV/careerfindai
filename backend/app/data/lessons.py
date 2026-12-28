@@ -6,6 +6,8 @@ instead of pretending that a full lesson exists.
 
 from dataclasses import dataclass
 
+from app.data.topics_more import LESSONS_MORE
+
 
 @dataclass(frozen=True)
 class LessonContent:
@@ -246,3 +248,5 @@ LESSONS: dict[str, LessonContent] = {
         "Write STAR notes for a conflict, a failure, a deadline, a time you led and a time you learned something fast. Say each aloud in two minutes.",
     ),
 }
+
+LESSONS |= {key: _l(*content) for key, content in LESSONS_MORE.items()}

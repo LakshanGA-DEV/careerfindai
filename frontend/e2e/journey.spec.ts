@@ -145,6 +145,11 @@ test("settings, alerts and account removal", async ({ page }) => {
   await newMember(page);
   await page.goto("/settings");
   await page.getByRole("button", { name: "Remote" }).click();
+  await page.getByLabel("Also allowed to work in").selectOption("DE");
+  await page.getByLabel("Preferred cities (optional)").selectOption("Chennai");
+  await expect(page.getByRole("button", { name: "Remove Chennai" })).toBeVisible();
+  await page.getByRole("button", { name: "Remove Germany" }).click();
+  await expect(page.getByRole("button", { name: "Remove Germany" })).toHaveCount(0);
   await page.getByRole("button", { name: "Save settings" }).click();
   await expect(page.getByText("Settings saved.")).toBeVisible();
   await page.goto("/bookmarks?tab=alerts");

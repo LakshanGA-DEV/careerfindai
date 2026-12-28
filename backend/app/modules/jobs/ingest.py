@@ -48,7 +48,7 @@ def normalise_company(name: str) -> str:
 
 
 # Raise this when the rules that read skills, years or places improve, so stored listings are read again.
-READER_VERSION = "2"
+READER_VERSION = "3"
 SUDDENLY_EMPTY_FROM = 10  # open listings
 SUDDENLY_EMPTY_TRIES = 3
 

@@ -6,7 +6,7 @@ from sqlalchemy import Select, and_, exists, func, or_, select
 from sqlalchemy.orm import selectinload
 
 from app.api.deps import CurrentUser, Db, MaybeUser, limit, track
-from app.data.places import codes_covering
+from app.data.places import COUNTRY_NAMES, codes_covering
 from app.data.roles import ROLE_BY_KEY
 from app.db.models import (
     Application,
@@ -23,10 +23,12 @@ from app.db.models import (
 from app.integrations.job_sources.adapters import PROVIDERS
 from app.integrations.job_sources.base import ProviderError
 from app.modules.jobs.ingest import open_job_count, still_open, verify_listing
+from app.modules.jobs.market import market
 from app.modules.jobs.views import JobCard, JobDetail, job_card, job_detail
 from app.modules.learning import estimator
 from app.modules.learning.gaps import analyse
-from app.modules.matching.service import ensure_matches, match_job
+from app.modules.matching.insight import boosts, skill_impact
+from app.modules.matching.service import ensure_matches, load_candidate, match_job, to_engine_job
 
 router = APIRouter(tags=["jobs"])
 PAGE = 20
@@ -201,6 +203,24 @@ def list_matches(
     )
 
 
+@router.get("/market")
+def read_market(db: Db, user: MaybeUser, role: Annotated[str, Query(max_length=30)], country: Annotated[str, Query(max_length=2)] = "") -> dict:
+    """What open listings of a role ask for, with your own level next to each skill when you are signed in."""
+    if role not in ROLE_BY_KEY or (country and country not in COUNTRY_NAMES):
+        raise HTTPException(422, "Choose values from the lists.")
+    report = market(db, role, country)
+    skills = load_candidate(db, user.id).skills if user else {}
+    for row in report["skills"]:
+        row["level"] = skills[row["skill"]].level if row["skill"] in skills else 0
+    return report | {"role": role, "role_title": ROLE_BY_KEY[role].title, "country": country, "personal": user is not None}
+
+
+@router.get("/skill-impact")
+def read_skill_impact(db: Db, user: CurrentUser) -> dict:
+    """The skills that would bring the most open jobs closer."""
+    return skill_impact(db, user.id)
+
+
 @router.get("/jobs/{job_id}")
 def read_job(job_id: str, db: Db, user: MaybeUser) -> JobDetail:
     job = load_job(db, job_id)
@@ -221,7 +241,7 @@ def read_match(job_id: str, db: Db, user: CurrentUser) -> dict:
     application = db.scalar(select(Application).where(Application.user_id == user.id, Application.job_id == job.id))
     saved = db.get(SavedJob, (user.id, job.id))
     return {
-        "match": result, "gaps": gaps, "effort": estimator.estimate(gaps, job.seniority, weekly), "saved": saved is not None,
+        "match": result, "boosts": boosts(to_engine_job(job), load_candidate(db, user.id), result), "gaps": gaps, "effort": estimator.estimate(gaps, job.seniority, weekly), "saved": saved is not None,
         "is_target": bool(saved and saved.is_target), "application": {"id": application.id, "status": application.status} if application else None,
     }
 

@@ -9,6 +9,7 @@ const TABS = [
   { key: "/learn", href: "/learn", label: "My plan" },
   { key: "/learn/planner", href: "/learn/planner", label: "Weekly planner" },
   { key: "/learn/gaps", href: "/learn/gaps", label: "Skill gaps" },
+  { key: "/learn/mistakes", href: "/learn/mistakes", label: "My mistakes" },
 ];
 
 export default function LearnLayout({ children }: { children: ReactNode }) {

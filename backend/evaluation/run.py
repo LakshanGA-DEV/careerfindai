@@ -3,11 +3,16 @@
     python -m evaluation.run
 """
 
-from app.data.interview_bank import ALL_QUESTIONS
+from app.data.interview_bank import ALL_QUESTIONS, SYSTEM_DESIGN, TECHNICAL
+from app.data.roles import classify_role
 from app.data.skills import SKILL_BY_KEY
 from app.modules.interviews.evaluate import evaluate_knowledge
-from app.modules.jobs.extract import extract_requirements, extract_years
+from app.modules.interviews.service import _rubric
+from app.modules.jobs.extract import extract_pay, extract_requirements, extract_seniority, extract_years
+from app.modules.jobs.places import parse_places
+from app.modules.profiles.resume import analyse_resume
 from evaluation.datasets import ANSWERS, JOB_TEXTS, WEAK_IN_DISGUISE, YEAR_TEXTS
+from evaluation.datasets_more import PARAPHRASED, PAY_TEXTS, PLACE_TEXTS, RESUMES, TITLES, UNSEEN
 
 
 def skill_extraction() -> dict:
@@ -35,9 +40,58 @@ def years_reading() -> dict:
 
 
 def _score(key: str, answer: str) -> int:
-    q = ALL_QUESTIONS[key]
-    rubric = {"points": [{"label": n, "pattern": p} for n, p in q.points], "traps": [{"pattern": p, "correction": c} for p, c in q.traps], "model": q.model}
-    return evaluate_knowledge(answer, rubric)["score"]
+    return evaluate_knowledge(answer, _rubric(ALL_QUESTIONS[key]))["score"]
+
+
+def off_subject() -> dict:
+    """A good answer to another question is still not an answer to this one."""
+    questions = [*TECHNICAL, *SYSTEM_DESIGN]
+    scores = [(_score(q.key, other.model), q.key, other.key) for q in questions for other in questions if other is not q]
+    return {"pairs": len(scores), "below_50": round(sum(s < 50 for s, _, _ in scores) / len(scores), 3), "highest": sorted(scores, reverse=True)[:5]}
+
+
+def paraphrased_answers(answers: list[tuple[str, str]] = PARAPHRASED) -> dict:
+    """Good answers in other words. A student should not have to guess the expected phrases."""
+    rows = [(key, _score(key, answer)) for key, answer in answers]
+    return {"answers": len(rows), "at_least_60": sum(score >= 60 for _, score in rows), "scores": rows}
+
+
+def titles() -> dict:
+    mistakes = [(title, (role, level), got) for title, role, level in TITLES if (got := (classify_role(title), extract_seniority(title, None) if role else None)) != (role, level)]
+    return {"titles": len(TITLES), "accuracy": round(1 - len(mistakes) / len(TITLES), 3), "mistakes": mistakes}
+
+
+def places() -> dict:
+    mistakes = [(text, wanted, got) for text, wanted in PLACE_TEXTS if (got := parse_places(text)) != wanted]
+    return {"places": len(PLACE_TEXTS), "accuracy": round(1 - len(mistakes) / len(PLACE_TEXTS), 3), "mistakes": mistakes}
+
+
+def pay() -> dict:
+    mistakes = []
+    for text, wanted in PAY_TEXTS:
+        found = extract_pay(text)
+        got = (found.low, found.high, found.currency, found.period) if found else None
+        if got != wanted:
+            mistakes.append((text, wanted, got))
+    return {"texts": len(PAY_TEXTS), "accuracy": round(1 - len(mistakes) / len(PAY_TEXTS), 3), "mistakes": mistakes}
+
+
+def resumes() -> dict:
+    """Skills, project titles and months of work read from invented resumes."""
+    right = total = 0
+    mistakes = []
+    for text, skills, projects, months in RESUMES:
+        found = analyse_resume(text)
+        for name, wanted, got in (
+            ("skills", skills, {s["skill"] for s in found["skills"]}),
+            ("projects", projects, [p["title"] for p in found["projects"]]),
+            ("months", months, [(p["kind"], p["months"]) for p in found["periods"]]),
+        ):
+            total += 1
+            right += got == wanted
+            if got != wanted:
+                mistakes.append((name, wanted, got))
+    return {"resumes": len(RESUMES), "facts": total, "accuracy": round(right / total, 3), "mistakes": mistakes}
 
 
 def disguised_answers() -> dict:
@@ -77,4 +131,8 @@ if __name__ == "__main__":
     print("Weak answers in disguise:", {k: v for k, v in disguised.items() if k != "scores"})
     for row in disguised["scores"]:
         print("  ", *row)
+    for name, result in (("Job titles", titles()), ("Places", places()), ("Pay", pay()), ("Resumes", resumes()), ("Good answers in other words", paraphrased_answers()), ("Good answers, not used for tuning", paraphrased_answers(UNSEEN)), ("Answers to another question", off_subject())):
+        print(f"{name}:", {k: v for k, v in result.items() if k not in ("mistakes", "scores", "highest")})
+        for item in result.get("mistakes") or [row for row in result.get("scores", []) if row[1] < 60] or result.get("highest", []):
+            print("  ", item)
     print(f"Catalogue: {len(SKILL_BY_KEY)} skills")

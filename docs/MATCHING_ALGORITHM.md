@@ -57,6 +57,15 @@ Because the groups also look at coverage and experience, a Reach job can have a 
 
 The estimate adds hours per missing skill, missing basics, one project and interview practice. It is shown as a range from 75% to 140% of the middle value, together with its assumptions. It describes study time and not the time until a job offer.
 
+## What if
+
+Two features run the same calculation again with one thing changed, so their numbers are never estimates of a different kind.
+
+- **How to raise this score**, on a job, assumes that you learned one of its skills to the level it needs and confirmed it with a check. It shows the new score for each skill, and for the best three together.
+- **Skills that open the most jobs**, on the skill gaps page, tests the skills your matches ask for most, one at a time, on every open job in your direction that is not blocked. A job counts when it moves to a better group.
+
+Nothing is stored. The code is `backend/app/modules/matching/insight.py`.
+
 ## Limits
 
 The thresholds were chosen by judgement and checked on example profiles. They have not been compared with real hiring outcomes, because no such data exists here. Use the score to order your options, not to decide whether to apply.

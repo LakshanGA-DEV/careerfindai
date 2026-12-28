@@ -8,6 +8,7 @@ import { Badge, Button, buttonClass, Disclosure, ErrorState, LinkButton, Loading
 
 import { useToast } from "@/components/ui/overlay";
 import { EffortTable } from "@/features/effort";
+import { RaiseScore } from "@/features/what-if";
 import { CompanyTile, FreshnessBadge, READINESS, ReadinessBadge, SaveButton, seniorityName } from "@/features/jobs";
 import { api, errorText } from "@/lib/api";
 import { capital, experienceText, placeText, salaryKind, salaryText, shortDate, timeAgo } from "@/lib/format";
@@ -26,7 +27,7 @@ const STATUS: Record<SkillVerdict["status"], { label: string; color: string }> =
 
 function SkillLine({ item, evidence }: { item: SkillVerdict; evidence?: string }) {
   const status = STATUS[item.status];
-  const note = item.verified ? "Confirmed by a check" : item.inferred_from ? `Assumed from ${item.inferred_from}` : item.status === "met" || item.status === "improve" ? (item.evidence ? "Backed by your work" : "Your own rating") : "";
+  const note = item.verified ? (item.level ? "Confirmed by a check" : "Your last check did not show this yet") : item.inferred_from ? `Assumed from ${item.inferred_from}` : item.status === "met" || item.status === "improve" ? (item.evidence ? "Backed by your work" : "Your own rating") : "";
   return (
     <li className="py-2.5">
       <div className="flex items-baseline justify-between gap-4">
@@ -97,6 +98,8 @@ function MatchSection({ job, detail }: { job: JobDetail; detail: MatchDetail }) 
           </details>
         )}
       </Panel>
+
+      <RaiseScore match={match} boosts={detail.boosts} />
 
       <Disclosure title="How this score is calculated" hint={`${match.score} of 100`}>
         <ul className="space-y-3.5">

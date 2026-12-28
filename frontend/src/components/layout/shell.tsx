@@ -1,7 +1,7 @@
 "use client";
 
 import clsx from "clsx";
-import { Bell, Bookmark, BookOpen, Building2, ChartNoAxesColumnIncreasing, Flame, House, LogOut, Menu, Mic, Settings, ShieldCheck, Target, UserRound, FileSearch, Search, Sparkles, type LucideIcon } from "lucide-react";
+import { Bell, Bookmark, BookOpen, Building2, ChartNoAxesColumnIncreasing, Flame, House, LogOut, Menu, Mic, Settings, ShieldCheck, Target, UserRound, FileSearch, Search, Sparkles, TrendingUp, type LucideIcon } from "lucide-react";
 import { MotionConfig, motion } from "motion/react";
 import Image from "next/image";
 import Link from "next/link";
@@ -27,6 +27,7 @@ const NAV: { href: string; label: string; short: string; icon: LucideIcon; also?
   { href: "/learn", label: "Learning Plan", short: "Learn", icon: BookOpen },
   { href: "/interviews", label: "Mock Interviews", short: "Interview", icon: Mic },
   { href: "/companies", label: "Company Insights", short: "Companies", icon: Building2 },
+  { href: "/market", label: "Job Market", short: "Market", icon: TrendingUp },
   { href: "/progress", label: "Progress", short: "Progress", icon: ChartNoAxesColumnIncreasing },
   { href: "/bookmarks", label: "Bookmarks", short: "Bookmarks", icon: Bookmark },
 ];

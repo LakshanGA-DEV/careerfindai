@@ -154,7 +154,57 @@ export interface FullGapReport extends GapReport {
   projects: ProjectIdea[];
 }
 
+export interface Boosts {
+  skills: { skill: string; name: string; required: boolean; known: boolean; level: string; score: number; gain: number; readiness: Readiness; hours_low: number; hours_high: number }[];
+  together: { skills: string[]; score: number; readiness: Readiness } | null;
+}
+
+export interface SkillImpact {
+  considered: number;
+  local: boolean;
+  skills: {
+    skill: string;
+    name: string;
+    jobs: number;
+    moved: number;
+    average_gain: number;
+    hours_low: number;
+    hours_high: number;
+    examples: { id: string; title: string; company: string; score: number; after: number; readiness: Readiness }[];
+  }[];
+}
+
+export interface Market {
+  role: string;
+  role_title: string;
+  country: string;
+  personal: boolean;
+  total: number;
+  readable: number;
+  companies: number;
+  skills: { skill: string; name: string; count: number; required: number; share: number; level: number }[];
+  experience: { name: string; count: number }[];
+  levels: { name: string; count: number }[];
+  arrangements: { name: string; count: number }[];
+  cities: { name: string; count: number }[];
+  employers: { slug: string; name: string; count: number }[];
+  pay: { currency: string; count: number; low: number; high: number }[];
+  pay_stated: number;
+}
+
+export interface Mistake {
+  skill: string;
+  name: string;
+  id: number;
+  question: string;
+  chosen: string;
+  answer: string;
+  explanation: string;
+  at: string;
+}
+
 export interface MatchDetail {
+  boosts: Boosts;
   match: MatchBrief & {
     checks: { check: string; status: "pass" | "check" | "fail"; detail: string }[];
     dimensions: { key: string; score: number | null; weight: number; effective_weight: number }[];
@@ -402,7 +452,7 @@ export interface DocumentRecord {
     skills: { skill: string; name: string; confidence: number; context: string; used_in_work: boolean }[];
     projects: { title: string; description: string; skills: string[] }[];
     certifications: string[];
-    periods: { kind: string; text: string }[];
+    periods: { kind: string; text: string; title?: string; organisation?: string; months?: number | null }[];
   };
 }
 

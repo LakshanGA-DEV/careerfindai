@@ -3,7 +3,7 @@
 | Suite | Command | What it covers |
 | --- | --- | --- |
 | Backend | `pytest` in `backend` | Engines, extraction, sources, API, permissions, uploads, migrations |
-| Quality | `python -m evaluation.run` | Skill extraction and answer review against labelled examples |
+| Quality | `python -m evaluation.run` | Titles, places, pay, skills, years, resumes and answer review against labelled examples |
 | Live sources | `pytest -m live` | One real request to each kind of job board |
 | Frontend | `npm test` | Requests, text, forms, drafts |
 | Browser | `npm run e2e` | The whole path in Chrome, with accessibility and phone checks |

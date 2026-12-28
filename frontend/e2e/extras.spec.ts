@@ -115,3 +115,31 @@ test("skills on the progress map open their lesson", async ({ page }) => {
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/learn\/python/);
 });
+
+test("the job page shows how to raise the score, and the market counts skills", async ({ page }) => {
+  await newMember(page);
+  const matches = (await (await page.request.get("/api/v1/matches?everywhere=true&all_roles=true")).json()) as { items: { job: { id: string }; match: { missing: string[] } }[] };
+  const job = matches.items.find((i) => i.match.missing.length)!.job.id;
+  await page.goto(`/jobs/${job}`);
+  await expect(page.getByRole("heading", { name: "How to raise this score" })).toBeVisible();
+  await expect(page.getByText(/^\d+ to \d+/).first()).toBeVisible();
+  await page.goto("/market?role=backend&country=all");
+  await expect(page.getByRole("heading", { name: "Skills these jobs name" })).toBeVisible();
+  await page.getByLabel("Role").selectOption("mobile");
+  await expect(page).toHaveURL(/role=mobile/);
+});
+
+test("wrong answers come back as cards", async ({ page }) => {
+  await newMember(page);
+  const check = (await (await page.request.get("/api/v1/assessments/git")).json()) as { seed: string; questions: { id: number }[] };
+  const answers = Object.fromEntries(check.questions.map((q) => [q.id, "nothing"]));
+  expect((await page.request.post("/api/v1/assessments/git", { data: { seed: check.seed, answers } })).ok()).toBeTruthy();
+  await page.goto("/learn/mistakes");
+  await expect(page.getByText("6 questions left")).toBeVisible();
+  await page.getByRole("button", { name: "Show the answer" }).click();
+  await page.getByRole("button", { name: "I know it now" }).click();
+  await expect(page.getByText("5 questions left")).toBeVisible();
+  await page.getByRole("button", { name: "Show the answer" }).click();
+  await page.getByRole("button", { name: "Show it again later" }).click();
+  await expect(page.getByText("5 questions left")).toBeVisible();
+});

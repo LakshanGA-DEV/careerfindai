@@ -1,6 +1,6 @@
 # Implementation status
 
-Last updated: 24 December 2026.
+Last updated: 28 December 2026.
 
 **Done** means it works end to end and has automated tests. **Partial** means it works with the stated limits. **Needs a key** means it is built and tested with recorded or simulated answers, but not with the real service.
 
@@ -8,7 +8,7 @@ Last updated: 24 December 2026.
 | --- | --- | --- |
 | Accounts, sessions, export, deletion | Done | No email verification. A lost password is reset on the command line |
 | Profile, skills, projects, experience | Done | |
-| Resume reading (PDF, DOCX) | Done | Text files only. A scanned page without text is refused with an explanation |
+| Resume reading (PDF, DOCX) | Done | Skills, projects, and work with its length in months, all confirmed by you first. Text files only. A scanned page without text is refused with an explanation |
 | GitHub import | Partial | Public repository details. Code is not analysed |
 | Greenhouse, Lever, Ashby, SmartRecruiters, Remotive | Done | On 24 December 2026 all 19 feeds answered: 3,048 listings read, 566 technical jobs stored, 545 left after removing duplicates. The *Live sources* workflow repeats this every week |
 | Adzuna | Needs a key | Tested with a recorded answer |
@@ -16,7 +16,9 @@ Last updated: 24 December 2026.
 | Matching, readiness, eligibility, comparison | Done | Thresholds are not calibrated on hiring outcomes |
 | Company Insights | Partial | 38 companies, 18 with a job feed, 4 with officially published hiring steps. The others show common industry steps, labelled as such |
 | Skill gaps and preparation effort | Done | Hours are assumptions |
-| Learning plan, lessons, checks | Partial | 42 topics have lessons, 41 have checks. 91 skills are recognised in listings |
+| How to raise a score, skills that open the most jobs | Done | The normal calculation, run again |
+| Job Market | Done | Counts the listings that were read, which is a part of the market |
+| Learning plan, lessons, checks | Partial | 57 topics have lessons, 56 have checks, and wrong answers come back as cards. 94 skills are recognised in listings |
 | Weekly planner | Done | Export to any calendar as an `.ics` file. No live connection to a calendar |
 | Text interviews: technical, project, behavioural | Done | Rubric review |
 | Coding interviews | Partial | 14 problems, Python only |

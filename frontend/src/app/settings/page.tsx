@@ -1,5 +1,6 @@
 "use client";
 
+import { X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button, buttonClass, ErrorState, Loading, PageHeader, Panel } from "@/components/ui/basics";
@@ -12,6 +13,22 @@ import type { Catalog, Profile } from "@/lib/types";
 import { refresh, resetData, useData } from "@/lib/use-data";
 
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((label, value) => ({ value, label }));
+
+/** What was chosen from a long list, each with a way to take it back. */
+function Picked({ label, items, onRemove }: { label: string; items: { key: string; name: string }[]; onRemove: (key: string) => void }) {
+  if (!items.length) return null;
+  return (
+    <ul aria-label={label} className="flex flex-wrap gap-2 md:col-span-2">
+      {items.map((item) => (
+        <li key={item.key}>
+          <button type="button" aria-label={`Remove ${item.name}`} onClick={() => onRemove(item.key)} className="press border-violet/50 bg-violet/15 hover:border-violet flex min-h-10 items-center gap-1.5 rounded-full border px-3.5 text-sm font-medium">
+            {item.name} <X className="size-3.5" aria-hidden />
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 function Preferences({ profile, catalog }: { profile: Profile; catalog: Catalog }) {
   const [form, setForm] = useState(profile.preferences);
@@ -63,27 +80,38 @@ function Preferences({ profile, catalog }: { profile: Profile; catalog: Catalog 
           <Field label="Also allowed to work in" hint="Only choose countries where you already have the right to work.">
             {(ids) => (
               <Select {...ids} value="" onChange={(e) => e.target.value && set({ work_countries: [...new Set([...form.work_countries, e.target.value])] })}>
-                <option value="">
-                  {form.work_countries.filter((c) => c !== form.country).length
-                    ? form.work_countries
-                        .filter((c) => c !== form.country)
-                        .map((c) => catalog.countries.find((x) => x.code === c)?.name)
-                        .join(", ")
-                    : "Add a country"}
-                </option>
-                {catalog.countries.map((c) => (
-                  <option key={c.code} value={c.code}>
-                    {c.name}
-                  </option>
-                ))}
+                <option value="">Add a country</option>
+                {catalog.countries
+                  .filter((c) => c.code !== form.country && !form.work_countries.includes(c.code))
+                  .map((c) => (
+                    <option key={c.code} value={c.code}>
+                      {c.name}
+                    </option>
+                  ))}
               </Select>
             )}
           </Field>
+          <Picked
+            label="Other countries where you may work"
+            items={form.work_countries.filter((c) => c !== form.country).map((c) => ({ key: c, name: catalog.countries.find((x) => x.code === c)?.name ?? c }))}
+            onRemove={(key) => set({ work_countries: form.work_countries.filter((c) => c !== key) })}
+          />
           {cities.length > 0 && form.country && (
-            <div className="md:col-span-2">
-              <p className="mb-1.5 text-sm font-medium">Preferred cities (optional)</p>
-              <Chips label="Preferred cities" multiple value={form.cities} onChange={(value) => set({ cities: value.slice(0, 10) })} options={cities.map((c) => ({ value: c.name, label: c.name }))} />
-            </div>
+            <>
+              <Field label="Preferred cities (optional)" hint={form.cities.length >= 10 ? "Ten cities is the most you can choose." : undefined}>
+                {(ids) => (
+                  <Select {...ids} value="" disabled={form.cities.length >= 10} onChange={(e) => e.target.value && set({ cities: [...form.cities, e.target.value] })}>
+                    <option value="">{form.cities.length ? "Add another city" : "Any city"}</option>
+                    {cities
+                      .filter((c) => !form.cities.includes(c.name))
+                      .map((c) => (
+                        <option key={c.name}>{c.name}</option>
+                      ))}
+                  </Select>
+                )}
+              </Field>
+              <Picked label="Chosen cities" items={form.cities.map((c) => ({ key: c, name: c }))} onRemove={(key) => set({ cities: form.cities.filter((c) => c !== key) })} />
+            </>
           )}
           <div>
             <p className="mb-1.5 text-sm font-medium">Work style</p>

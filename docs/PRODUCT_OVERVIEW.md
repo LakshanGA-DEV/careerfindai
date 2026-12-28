@@ -8,8 +8,8 @@ It connects five things that usually live in separate tools: real vacancies, an 
 
 1. **Say who you are.** Target role, experience and tech stack. Three answers are enough.
 2. **See real jobs** in three groups: Reach, Target and Accessible.
-3. **Open a job.** Read what matches, what is missing, where the listing came from and when it was last checked.
-4. **Save the jobs you want.** They become the basis for your skill gaps.
+3. **Open a job.** Read what matches, what is missing, which skill would raise the score most, where the listing came from and when it was last checked.
+4. **Save the jobs you want.** They become the basis for your skill gaps. *Job Market* shows what a whole role asks for.
 5. **Create a learning plan.** It covers what the saved jobs ask for, with prerequisites first.
 6. **Practise an interview** for a role, a job or a company, and read specific feedback.
 7. **Repeat.** Weak results move topics up in the plan. Good results raise your recorded level and your matches.

@@ -1,13 +1,16 @@
 """Knowledge checks: question delivery, marking and what a result proves."""
 
+import hashlib
 import random
+import time
+from datetime import UTC, datetime
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.data.quizzes import QUIZZES
 from app.data.skills import SKILL_BY_KEY
-from app.db.base import new_id, utcnow
+from app.db.base import utcnow
 from app.db.models import AssessmentAttempt, CandidateSkill, SkillEvidence
 from app.modules.matching.service import touch_profile
 
@@ -41,17 +44,24 @@ def _shuffled(skill: str, seed: str, seen: frozenset[int] = frozenset()) -> list
     return result
 
 
-def _last_seen(db: Session, user_id: str, skill: str) -> frozenset[int]:
+def _new_seed() -> str:
+    """The time in milliseconds and one random digit, so marking can look at the same history as the check did."""
+    return f"{int(time.time() * 1000):011x}{random.randrange(16):x}"
+
+
+def _last_seen(db: Session, user_id: str, skill: str, seed: str) -> frozenset[int]:
+    """Questions of the last attempt before this check was handed out. Later attempts must not change its questions."""
+    handed_out = datetime.fromtimestamp(int(seed[:11], 16) / 1000, UTC)
     answers = db.scalar(
-        select(AssessmentAttempt.answers).where(AssessmentAttempt.user_id == user_id, AssessmentAttempt.skill_key == skill)
+        select(AssessmentAttempt.answers).where(AssessmentAttempt.user_id == user_id, AssessmentAttempt.skill_key == skill, AssessmentAttempt.created_at < handed_out)
         .order_by(AssessmentAttempt.created_at.desc()).limit(1)
     )
     return frozenset(a["id"] for a in answers or [])
 
 
 def build_check(db: Session, user_id: str, skill: str) -> dict:
-    seed = new_id()[:12]
-    questions = [{"id": index, "question": QUIZZES[skill][index][1], "options": options} for index, options in _shuffled(skill, seed, _last_seen(db, user_id, skill))]
+    seed = _new_seed()
+    questions = [{"id": index, "question": QUIZZES[skill][index][1], "options": options} for index, options in _shuffled(skill, seed, _last_seen(db, user_id, skill, seed))]
     return {"skill": skill, "name": SKILL_BY_KEY[skill].name, "seed": seed, "questions": questions}
 
 
@@ -65,15 +75,19 @@ def level_from_result(answers: list[dict]) -> int:
 
 
 def mark_check(db: Session, user_id: str, skill: str, seed: str, choices: dict[int, str]) -> AssessmentAttempt:
+    # The same check sent twice, after a lost connection or a double click, is one attempt.
+    attempt_id = hashlib.sha256(f"{user_id}:{skill}:{seed}".encode()).hexdigest()[:32]
+    if known := db.get(AssessmentAttempt, attempt_id):
+        return known
     answers = []
-    for index, _options in _shuffled(skill, seed, _last_seen(db, user_id, skill)):
+    for index, _options in _shuffled(skill, seed, _last_seen(db, user_id, skill, seed)):
         level, question, correct, _, explanation = QUIZZES[skill][index]
         choice = choices.get(index, "")
         answers.append({"id": index, "level": level, "question": question, "chosen": choice, "answer": correct, "correct": choice == correct, "explanation": explanation})
     right = sum(a["correct"] for a in answers)
     level = level_from_result(answers)
     attempt = AssessmentAttempt(
-        user_id=user_id, skill_key=skill, score=round(100 * right / len(answers)), correct=right, total=len(answers), assessed_level=level, answers=answers,
+        id=attempt_id, user_id=user_id, skill_key=skill, score=round(100 * right / len(answers)), correct=right, total=len(answers), assessed_level=level, answers=answers,
     )
     db.add(attempt)
     row = db.scalar(select(CandidateSkill).where(CandidateSkill.user_id == user_id, CandidateSkill.skill_key == skill))
@@ -89,3 +103,15 @@ def mark_check(db: Session, user_id: str, skill: str, seed: str, choices: dict[i
     touch_profile(db, user_id)
     db.commit()
     return attempt
+
+
+def open_mistakes(db: Session, user_id: str, limit: int = 60) -> list[dict]:
+    """Every question whose latest answer was wrong. Answering it right in a later check takes it off the list."""
+    latest: dict[tuple[str, int], dict] = {}
+    for attempt in db.scalars(select(AssessmentAttempt).where(AssessmentAttempt.user_id == user_id).order_by(AssessmentAttempt.created_at)):
+        if attempt.skill_key not in SKILL_BY_KEY:
+            continue
+        for answer in attempt.answers:
+            latest[(attempt.skill_key, answer["id"])] = answer | {"skill": attempt.skill_key, "name": SKILL_BY_KEY[attempt.skill_key].name, "at": attempt.created_at}
+    rows = sorted((a for a in latest.values() if not a["correct"]), key=lambda a: a["at"], reverse=True)
+    return [{k: r[k] for k in ("skill", "name", "id", "question", "chosen", "answer", "explanation", "at")} for r in rows[:limit]]

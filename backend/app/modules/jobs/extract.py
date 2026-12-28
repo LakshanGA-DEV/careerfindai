@@ -24,8 +24,8 @@ _OR_LIST = re.compile(r"\bor\b", re.I)
 
 _WORDS = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10}
 _NUM = r"(\d{1,2}(?:\.\d)?|" + "|".join(_WORDS) + r")"
-_YEARS = re.compile(rf"\b{_NUM}\s*(?:\+|plus)?\s*(?:(?:-|–|—|to)\s*{_NUM}\s*\+?\s*)?(?:or more\s*)?(?:\+\s*)?(?:years?|yrs?)\b", re.I)
-_YEARS_CONTEXT = re.compile(r"experien|years? in\b|working|professional|industry|building|develop|hands[- ]on|engineer|background|track record|expertise", re.I)
+_YEARS = re.compile(rf"\b{_NUM}\s*(?:\+|plus)?\s*(?:(?:years?|yrs?)\s*(?=to\b|-|–))?(?:(?:-|–|—|to)\s*{_NUM}\s*\+?\s*)?(?:or more\s*)?(?:\+\s*)?(?:years?|yrs?)\b", re.I)
+_YEARS_CONTEXT = re.compile(r"experien|years? in\b|working|professional|industry|building|develop|hands[- ]on|engineer|background|track record|expertise|(years?|yrs?) as an?\b", re.I)
 _YEARS_NOISE = re.compile(
     r"founded|for (over|more than)|years? (in business|history)|history of (over|more than)|warrant|months? notice|years?[- ]old|vesting|graduat(ing|ion)|consecutive|year over year"
     r"|years? (fixed[- ]term |rolling )?contract|contract (length|duration|period)|years? of (university|college|undergraduate|formal|full[- ]time) (education|study)|backed by|conducted",
@@ -210,7 +210,9 @@ def extract_authorisation(description: str) -> tuple[str | None, str]:
 
 
 _SENIORITY: list[tuple[str, re.Pattern[str]]] = [
-    ("intern", re.compile(r"\bintern(ship)?s?\b|\bapprentice|\btrainee\b|co-?op\b|working student", re.I)),
+    ("intern", re.compile(r"\bintern(ship)?s?\b|\bapprentice|co-?op\b|working student", re.I)),
+    ("junior", re.compile(r"\btrainee\b", re.I)),  # in India a trainee engineer is a first full-time job
+    ("senior", re.compile(r"\bsenior\s*(or|/|to|-)\s*(staff|principal)\b", re.I)),  # open to both, so the lower one decides
     ("principal", re.compile(r"\b(principal|distinguished|staff|architect|fellow|head|vp|director)\b", re.I)),
     ("senior", re.compile(r"\b(senior|sr\.?|lead|iii|iv)\b|\b(sde|sdet|swe|engineer|developer)[ -]?[34]\b", re.I)),
     ("junior", re.compile(r"\b(junior|jr\.?|graduate|entry[- ]level|associate|fresher|new grad|early career|campus)\b|\b(sde|swe|engineer|developer)[ -]?(1|i)\b", re.I)),
@@ -219,6 +221,7 @@ _SENIORITY: list[tuple[str, re.Pattern[str]]] = [
 
 
 def extract_seniority(title: str, min_years: float | None) -> str:
+    title = re.sub(r"\btechnical staff\b", "", title, flags=re.I)  # "Member of Technical Staff" is not a level
     # Numbered titles mean different things at different employers, so a stated minimum decides.
     if min_years is not None and re.search(r"\b(engineer|developer|sde|swe|sdet)[ -]?([2-4]|ii|iii)\b", title, re.I):
         return "junior" if min_years <= 1 else "mid" if min_years < 5 else "senior"
@@ -243,6 +246,8 @@ def extract_facts(description: str, title: str = "") -> JobFacts:
 _SYMBOLS = {"$": "USD", "€": "EUR", "£": "GBP", "₹": "INR"}
 _MONEY = r"(?:(USD|INR|EUR|GBP|CAD|AUD|SGD|US\$|CA\$|C\$|A\$|S\$|[$€£₹])\s?)?(\d[\d,]*(?:\.\d+)?)\s?(k|K|lakhs?|LPA|lpa|L)?"
 _PAY_RANGE = re.compile(_MONEY + r"\s*(?:-|–|—|to)\s*" + _MONEY + r"\s*(USD|INR|EUR|GBP|CAD|AUD|SGD)?")
+# One amount counts only with its period right behind it: "$60 per hour", "INR 25,000 per month", "12 LPA".
+_PAY_SINGLE = re.compile(r"(?<![\d,.])" + _MONEY + r"(?:(?<=lpa)\b|\s*(?:USD|INR|EUR|GBP|CAD|AUD|SGD)?\s*(?:per |an |a |/ ?)(hour|hr|month|mo|year|annum)\b)", re.I)
 _PAY_CONTEXT = re.compile(r"salary|compensation|base pay|pay range|\bpay\b|\bCTC\b|\bOTE\b|stipend|remuneration|hourly rate", re.I)
 _PREFIXED = {"US$": "USD", "CA$": "CAD", "C$": "CAD", "A$": "AUD", "S$": "SGD"}
 
@@ -264,7 +269,8 @@ def extract_pay(description: str) -> Pay | None:
         if not _PAY_CONTEXT.search(context):
             continue
         for match in _PAY_RANGE.finditer(line):
-            symbol = match.group(1) or match.group(4) or match.group(7)
+            in_lakhs = any(unit and unit.lower() != "k" for unit in (match.group(3), match.group(6)))
+            symbol = match.group(1) or match.group(4) or match.group(7) or ("INR" if in_lakhs else None)
             if not symbol:
                 continue
             currency = _PREFIXED.get(symbol) or _SYMBOLS.get(symbol) or symbol
@@ -272,10 +278,16 @@ def extract_pay(description: str) -> Pay | None:
             high = _amount(match.group(5), match.group(6))
             if not 0 < low <= high or high / low > 6:
                 continue
-            period = _pay_period(context, high, currency)
+            period = "year" if re.search(r"\bLPA\b", match.group(0), re.I) else _pay_period(context, high, currency)
             if period:
                 kind = "total" if re.search(r"\bOTE\b|total (comp|cash|target)|\bCTC\b", context, re.I) else "base" if re.search(r"\bbase\b", context, re.I) else "stated"
                 return Pay(low, high, currency, period, kind)
+        if match := _PAY_SINGLE.search(line):
+            symbol, unit = match.group(1), match.group(3)
+            if symbol or (unit and unit.lower() != "k"):
+                amount = _amount(match.group(2), unit)
+                period = {"h": "hour", "m": "month"}.get((match.group(4) or "y")[0].lower(), "year")
+                return Pay(amount, amount, _PREFIXED.get(symbol) or _SYMBOLS.get(symbol) or symbol or "INR", period, "stated")
     return None
 
 

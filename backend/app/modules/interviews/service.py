@@ -2,7 +2,9 @@
 
 import random
 import re
+from collections import Counter
 from datetime import timedelta
+from functools import lru_cache
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
@@ -31,6 +33,7 @@ from app.modules.interviews.evaluate import (
     evaluate_knowledge,
     mid_sentence,
     skipped_result,
+    word_stems,
 )
 from app.modules.learning.curriculum import performance_signals
 from app.modules.matching.service import load_candidate
@@ -39,6 +42,7 @@ MODES = {"technical": "Technical", "coding": "Coding", "project": "Project discu
 MINUTES_PER_QUESTION = {"technical": 5, "coding": 20, "project": 5, "behavioural": 5}
 FOLLOW_UP_BELOW = 55
 MAX_FOLLOW_UPS = 2
+MAX_SHARED_BY = 4  # questions
 STALE_AFTER = timedelta(hours=24)
 
 
@@ -52,7 +56,16 @@ def _rubric(question: BankQuestion) -> dict:
         "traps": [{"pattern": pattern, "correction": correction} for pattern, correction in question.traps],
         "model": question.model,
         "follow_up": question.follow_up,
+        "subject": sorted(_subjects()[question.key]),
     }
+
+
+@lru_cache(maxsize=1)
+def _subjects() -> dict[str, set[str]]:
+    """The words that set each question apart: they occur in its prompt or example answer and in few others."""
+    words = {key: word_stems(f"{q.prompt} {q.model}") for key, q in ALL_QUESTIONS.items()}
+    common = Counter(stem for stems in words.values() for stem in stems)
+    return {key: {stem for stem in stems if common[stem] <= MAX_SHARED_BY} for key, stems in words.items()}
 
 
 def _recent_keys(db: Session, user_id: str) -> list[str]:

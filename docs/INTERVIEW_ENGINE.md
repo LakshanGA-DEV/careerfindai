@@ -4,7 +4,7 @@
 
 | Kind | Questions | Review |
 | --- | --- | --- |
-| Technical | From the skills of your role or one job, 46 questions and 5 system design problems | Ideas covered, reasoning, clarity, examples |
+| Technical | From the skills of your role or one job, 54 questions and 5 system design problems | Ideas covered, reasoning, clarity, examples |
 | Coding | 14 Python problems with tests | Tests passed, efficiency, explanation |
 | Project | About a project on your profile | Decisions, difficulties, results |
 | HR and behavioural | 9 questions | Situation, task, action, result |
@@ -18,6 +18,16 @@ Company sessions use the technologies in that company's current listings and, wh
 The rubric lists the ideas a strong answer covers. The same answer always gets the same score. The report shows what worked, what was missing, and an example of a strong answer.
 
 On 8 questions with a weak, a medium and a strong answer each, the rubric put all 24 pairs in the right order. Ten weak answers in disguise, such as lists of keywords, denials of the right idea and talk about something else, all scored below a fair answer. That shows that the order is sensible on these examples, not that the numbers are exact.
+
+Ideas are matched as whole words, and an answer also has to use words that belong to its question. Three more measurements watch this:
+
+| Measurement | Result |
+| --- | --- |
+| Good answers in other words, used to improve the rules | 16 of 16 reach 60 points |
+| Good answers in other words, never used to change the rules | 9 of 12 reach 60 points |
+| A good answer given to a different question, 3,422 pairs | 98.3% stay below 50 points |
+
+The second row is the honest one: about one good answer in four is still scored too low when it avoids the usual words.
 
 37 common misconceptions have a rule of their own, and the report corrects them.
 

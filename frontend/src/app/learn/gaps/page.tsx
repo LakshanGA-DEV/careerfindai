@@ -4,6 +4,7 @@ import { Hammer } from "lucide-react";
 import Link from "next/link";
 import { Badge, Disclosure, ErrorState, LinkButton, Loading, PageHeader, Panel, Ring } from "@/components/ui/basics";
 import { EffortTable } from "@/features/effort";
+import { SkillImpactPanel } from "@/features/what-if";
 import { plural } from "@/lib/format";
 import type { FullGapReport, GapRow } from "@/lib/types";
 import { useData } from "@/lib/use-data";
@@ -48,6 +49,7 @@ export default function GapsPage() {
         }
         action={first && <LinkButton href={`/learn/${first.skill}`}>Learn {first.name} first</LinkButton>}
       />
+      <SkillImpactPanel />
       <div className="grid gap-5 xl:grid-cols-2">
         <Panel>
           <h2 className="text-xl font-semibold">To learn</h2>

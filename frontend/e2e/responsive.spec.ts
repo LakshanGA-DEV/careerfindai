@@ -1,8 +1,8 @@
 import { expect, test } from "@playwright/test";
 import { expectAccessible, expectNoSideScroll, newMember } from "./helpers";
 
-const PUBLIC = ["/", "/login", "/signup", "/companies", "/companies/razorpay"];
-const PRIVATE = ["/", "/match", "/learn", "/learn/planner", "/learn/gaps", "/learn/sql", "/learn/sql/check", "/interviews", "/progress", "/bookmarks", "/bookmarks?tab=applications", "/bookmarks?tab=alerts", "/profile", "/resume", "/settings"];
+const PUBLIC = ["/", "/login", "/signup", "/companies", "/companies/razorpay", "/market?role=backend&country=all"];
+const PRIVATE = ["/", "/match", "/learn", "/learn/planner", "/learn/gaps", "/learn/mistakes", "/learn/sql", "/learn/sql/check", "/market", "/interviews", "/progress", "/bookmarks", "/bookmarks?tab=applications", "/bookmarks?tab=alerts", "/profile", "/resume", "/settings"];
 
 for (const path of PUBLIC)
   test(`visitor page ${path} fits the screen and is accessible`, async ({ page }) => {

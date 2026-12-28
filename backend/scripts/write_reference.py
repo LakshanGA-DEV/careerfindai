@@ -12,11 +12,12 @@ from app.db.base import Base  # noqa: E402
 from app.main import app  # noqa: E402
 
 DOCS = ROOT.parent / "docs"
-PUBLIC = ("/auth/signup", "/auth/login", "/auth/me", "/catalog", "/jobs", "/companies", "/health")
+PUBLIC = ("/auth/signup", "/auth/login", "/auth/me", "/catalog", "/jobs", "/companies", "/market", "/health")
 AREAS = {
     "auth": "Accounts", "catalog": "Catalogue", "profile": "Profile", "jobs": "Jobs", "matches": "Matches", "companies": "Companies", "saved": "Saved jobs", "applications": "Applications",
     "alerts": "Alerts", "notifications": "Notifications", "skill-gaps": "Skill gaps", "curriculum": "Learning plan", "lessons": "Lessons", "assessments": "Knowledge checks", "planner": "Planner",
     "interviews": "Interviews", "dashboard": "Dashboard", "progress": "Progress", "export": "Data export", "resume-lab": "Resume Lab", "admin": "Administration", "health": "Health", "compare": "Comparison",
+    "market": "Job market", "skill-impact": "Skills that open jobs", "mistakes": "Mistakes to review",
 }
 GROUPS = {"users": "Accounts and profiles", "catalog": "Skills, roles and companies", "jobs": "Listings, matches and tracking", "learning": "Learning", "interviews": "Interviews", "ops": "Operations"}
 
