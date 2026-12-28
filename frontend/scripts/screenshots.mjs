@@ -29,7 +29,12 @@ const open = async (path, name) => {
 /** Moves to a part of the page first, so that a long page shows the feature that is meant. */
 const part = async (target, name, room = 40) => {
   await target.first().waitFor();
-  await target.first().evaluate((node, space) => window.scrollTo({ top: node.getBoundingClientRect().top + window.scrollY - space, behavior: "instant" }), room);
+  await page.waitForLoadState("networkidle");
+  for (let i = 0; i < 2; i++) {
+    // Twice, because parts above can still load and push the page down.
+    await target.first().evaluate((node, space) => window.scrollTo({ top: node.getBoundingClientRect().top + window.scrollY - space, behavior: "instant" }), room);
+    await page.waitForTimeout(900);
+  }
   await shot(name);
 };
 const heading = (name) => page.getByRole("heading", { name });
