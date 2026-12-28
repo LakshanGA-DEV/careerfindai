@@ -62,7 +62,7 @@ The estimate adds hours per missing skill, missing basics, one project and inter
 Two features run the same calculation again with one thing changed, so their numbers are never estimates of a different kind.
 
 - **How to raise this score**, on a job, assumes that you learned one of its skills to the level it needs and confirmed it with a check. It shows the new score for each skill, and for the best three together.
-- **Skills that open the most jobs**, on the skill gaps page, tests the skills your matches ask for most, one at a time, on every open job in your direction that is not blocked. A job counts when it moves to a better group.
+- **Skills that open the most jobs**, on the skill gaps page, tests every required skill you are missing, one at a time, on every open job in your direction that is not blocked. A job counts when it moves to a better group. Skills that move no job are left out, unless none does; then the list shows average points.
 
 Nothing is stored. The code is `backend/app/modules/matching/insight.py`.
 
