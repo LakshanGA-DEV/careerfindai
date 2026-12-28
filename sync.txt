@@ -11,7 +11,7 @@ ashby           supabase                        succeeded  fetched=77   new=25  
 smartrecruiters Freshworks                      succeeded  fetched=116  new=13   duplicates=1   
 greenhouse      databricks                      succeeded  fetched=715  new=181  duplicates=3   
 greenhouse      rubrik                          succeeded  fetched=234  new=29   duplicates=6   
-greenhouse      druva                           succeeded  fetched=17   new=5    duplicates=0   
+greenhouse      druva                           succeeded  fetched=18   new=5    duplicates=0   
 greenhouse      inmobi                          succeeded  fetched=55   new=10   duplicates=0   
 lever           zeta                            succeeded  fetched=31   new=10   duplicates=0   
 lever           mindtickle                      succeeded  fetched=17   new=4    duplicates=0   
