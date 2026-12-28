@@ -129,6 +129,10 @@ def test_skill_impact_counts_real_changes(synced, member):
     for row in result["skills"]:
         assert row["average_gain"] > 0 and row["moved"] <= row["jobs"] <= result["considered"]
         assert len(row["examples"]) == min(3, row["moved"])
+    # A skill that opens nothing is never listed next to one that does, and the order does not depend on chance.
+    moved = [row["moved"] for row in result["skills"]]
+    assert moved == sorted(moved, reverse=True) and (all(moved) or not any(moved))
+    assert member.get("/api/v1/skill-impact").json() == result
 
 
 def test_market_counts_the_stored_listings(synced, client):

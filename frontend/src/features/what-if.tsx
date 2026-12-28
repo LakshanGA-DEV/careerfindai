@@ -61,12 +61,16 @@ export function RaiseScore({ match, boosts }: { match: MatchDetail["match"]; boo
 export function SkillImpactPanel() {
   const { data } = useData<SkillImpact>("/skill-impact");
   if (!data?.skills.length) return null;
-  const most = Math.max(...data.skills.map((s) => s.moved), 1);
+  // When no single skill moves a job to a better group, the list shows how much each one adds instead.
+  const opens = data.skills.some((s) => s.moved > 0);
+  const size = (s: SkillImpact["skills"][number]) => (opens ? s.moved : s.average_gain);
+  const most = Math.max(...data.skills.map(size));
   return (
     <Neon tone="violet" className="mb-5 p-5 sm:p-6">
-      <h2 className="text-2xl font-semibold">Skills that open the most jobs</h2>
+      <h2 className="text-2xl font-semibold">{opens ? "Skills that open the most jobs" : "Skills that raise your scores the most"}</h2>
       <p className="text-muted mt-1">
-        Tested one at a time on {plural(data.considered, "open job")} {data.local ? "in your country and direction" : "in your direction, in every country"}. A job counts when it moves to Target or Accessible.
+        Tested one at a time on {plural(data.considered, "open job")} {data.local ? "in your country and direction" : "in your direction, in every country"}.{" "}
+        {opens ? "A job counts when it moves to a better group." : "No single skill moves a job to a better group yet, so these are the average points each one adds."}
       </p>
       <ul className="mt-4 space-y-2">
         {data.skills.map((s) => (
@@ -75,17 +79,17 @@ export function SkillImpactPanel() {
               title={
                 <span className="flex items-center gap-4">
                   <span className="text-solar font-display w-9 shrink-0 text-right text-2xl font-semibold tabular-nums">
-                    <CountUp value={s.moved} />
+                    <CountUp value={Math.round(size(s))} />
                   </span>
                   <span className="min-w-0">
                     {s.name}
                     <span className="bg-line/70 mt-1.5 block h-1.5 w-28 overflow-hidden rounded-full sm:w-44" aria-hidden>
-                      <span className="from-solar to-infrared block h-full rounded-full bg-linear-to-r" style={{ width: `${(100 * s.moved) / most}%` }} />
+                      <span className="from-solar to-infrared block h-full rounded-full bg-linear-to-r" style={{ width: `${(100 * size(s)) / most}%` }} />
                     </span>
                   </span>
                 </span>
               }
-              hint={`${s.moved === 1 ? "job" : "jobs"} closer, ${effort(s.hours_low, s.hours_high)}`}
+              hint={`${opens ? (s.moved === 1 ? "job closer" : "jobs closer") : "points on average"}, ${effort(s.hours_low, s.hours_high)}`}
             >
               <p>
                 {plural(s.jobs, "job asks", "jobs ask")} for it. Their scores would rise by {s.average_gain} points on average.

@@ -16,7 +16,6 @@ from app.modules.matching.service import ensure_matches, load_candidate, to_engi
 
 _ORDER = {"reach": 0, "target": 1, "accessible": 2}
 MIN_LOCAL_JOBS = 5
-MAX_SKILLS = 14
 
 
 def with_skill(candidate: Candidate, key: str, level: int) -> Candidate:
@@ -82,7 +81,7 @@ def skill_impact(db: Session, user_id: str, limit: int = 8) -> dict:
             if item["status"] != "met":
                 open_items[item["skill"]] += 1
     found = []
-    for key, _ in open_items.most_common(MAX_SKILLS):
+    for key in open_items:
         moved, gains, examples = 0, [], []
         for engine_job, job, before in jobs:
             if not any(r.skill == key for r in engine_job.requirements):
@@ -100,4 +99,5 @@ def skill_impact(db: Session, user_id: str, limit: int = 8) -> dict:
             "hours_low": round(low), "hours_high": round(high), "examples": examples[:3],
         })
     found.sort(key=lambda r: (-r["moved"], -r["average_gain"] * r["jobs"], r["hours_low"], r["name"]))
-    return {"considered": len(jobs), "local": local, "skills": [r for r in found if r["average_gain"] > 0][:limit]}
+    useful = [r for r in found if r["moved"]] or [r for r in found if r["average_gain"] >= 1]
+    return {"considered": len(jobs), "local": local, "skills": useful[:limit]}
